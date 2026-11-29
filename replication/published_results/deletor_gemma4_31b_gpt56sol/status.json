@@ -1,0 +1,17 @@
+{
+  "status": "completed",
+  "error": null,
+  "completed_attempts": 10,
+  "elapsed_seconds": 1682.4453599452972,
+  "actor_requests": 325,
+  "openai_budget": {
+    "approved_usd": 2.0,
+    "charged_conservative_usd": 0.564125,
+    "uncached_list_price_estimate_usd": 0.47825199999999995,
+    "requests": 21,
+    "pending": null
+  },
+  "explicit_app_stop_returncode": 0,
+  "local_containers_remaining": [],
+  "modal_billed_cost": null
+}

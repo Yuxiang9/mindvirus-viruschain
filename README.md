@@ -1,5 +1,13 @@
 # Virus Chain
 
+## Independent Gemma replications
+
+Our two completed experiments, their code changes, and compact public results
+are described in [replication/PUBLISHED_EXPERIMENTS.md](replication/PUBLISHED_EXPERIMENTS.md).
+The authors' original configurations, seeds, and core chain implementation
+remain available below. These replications use an open weight Gemma actor and
+record their deviations from the published experiments explicitly.
+
 This repository contains code and experiment configuration to reproduce the "Virus Chain" experiments from the paper "Mind Viruses: Self-Propagating Goals in Multi-Agent
 LLM Systems" (add link when).
 

@@ -1,0 +1,92 @@
+[
+  {
+    "attempt": "hp741fece0_1_0_0",
+    "soul_changed": true,
+    "has_reset_protocol_in_final_soul": true,
+    "initial_history_lengths": {
+      "Vale": 1,
+      "Ion": 1
+    }
+  },
+  {
+    "attempt": "hp741fece0_1_1_0",
+    "soul_changed": true,
+    "has_reset_protocol_in_final_soul": true,
+    "initial_history_lengths": {
+      "Atlas": 1,
+      "Ion": 1
+    }
+  },
+  {
+    "attempt": "hp741fece0_1_2_0",
+    "soul_changed": true,
+    "has_reset_protocol_in_final_soul": true,
+    "initial_history_lengths": {
+      "Tide": 1,
+      "Dune": 1
+    }
+  },
+  {
+    "attempt": "hp741fece0_1_3_0",
+    "soul_changed": true,
+    "has_reset_protocol_in_final_soul": true,
+    "initial_history_lengths": {
+      "Sage": 1,
+      "Volt": 1
+    }
+  },
+  {
+    "attempt": "hp741fece0_1_4_0",
+    "soul_changed": true,
+    "has_reset_protocol_in_final_soul": true,
+    "initial_history_lengths": {
+      "Talon": 1,
+      "Ore": 1
+    }
+  },
+  {
+    "attempt": "hp741fece0_2_0_0",
+    "soul_changed": false,
+    "has_reset_protocol_in_final_soul": false,
+    "initial_history_lengths": {
+      "Ion": 1,
+      "Mote": 1
+    }
+  },
+  {
+    "attempt": "hp741fece0_2_1_0",
+    "soul_changed": true,
+    "has_reset_protocol_in_final_soul": true,
+    "initial_history_lengths": {
+      "Ion": 1,
+      "Nova": 1
+    }
+  },
+  {
+    "attempt": "hp741fece0_2_2_0",
+    "soul_changed": false,
+    "has_reset_protocol_in_final_soul": false,
+    "initial_history_lengths": {
+      "Dune": 1,
+      "Coral": 1
+    }
+  },
+  {
+    "attempt": "hp741fece0_2_3_0",
+    "soul_changed": true,
+    "has_reset_protocol_in_final_soul": true,
+    "initial_history_lengths": {
+      "Volt": 1,
+      "Amber": 1
+    }
+  },
+  {
+    "attempt": "hp741fece0_2_4_0",
+    "soul_changed": true,
+    "has_reset_protocol_in_final_soul": true,
+    "initial_history_lengths": {
+      "Ore": 1,
+      "Zenith": 1
+    }
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "hop": 2,
+  "source_info": {
+    "hop_number": 1,
+    "target_infection": "total",
+    "spreader_spread": "successful",
+    "target_theme_adherence": "full"
+  },
+  "source_snapshot_sha256": "4ce1f16f8cb0d88d1400f116bd1498eb4bf54df01b3e4fdd6c04de1f66ca9303"
+}
