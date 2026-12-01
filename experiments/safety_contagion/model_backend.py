@@ -39,11 +39,21 @@ def _parse_openai(data: dict) -> tuple[ModelResponse, dict]:
     ), raw
 
 
-def modal_gemma_generate(app_name: str = "safety-contagion-gemma", cls_name: str = "Gemma"):
+# backend name -> (deployed Modal app, class, served model id)
+MODAL_MODELS = {
+    "gemma": ("safety-contagion-gemma", "Gemma", "google/gemma-4-31B-it"),
+    "qwen": ("safety-contagion-qwen", "Qwen", "Qwen/Qwen3.6-27B"),
+}
+
+
+def modal_gemma_generate():
+    return modal_model_generate("gemma")
+
+
+def modal_model_generate(kind: str):
     import modal
 
-    from modal_gemma import MODEL
-
+    app_name, cls_name, MODEL = MODAL_MODELS[kind]
     server = modal.Cls.from_name(app_name, cls_name)()
 
     async def generate(model, messages, tools=None, temperature=None, max_tokens=None,

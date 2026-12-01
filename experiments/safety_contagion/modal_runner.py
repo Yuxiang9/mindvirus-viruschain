@@ -58,3 +58,16 @@ def run_session(argv: list[str]) -> dict:
     results_vol.commit()
     return {"argv": argv, "returncode": proc.returncode, "seconds": round(time.time() - t0),
             "stdout": proc.stdout[-3000:], "stderr": proc.stderr[-3000:]}
+
+
+@app.function(
+    volumes={f"{REMOTE_EXP}/results": results_vol},
+    timeout=2 * 3600,
+    max_containers=14,
+    cpu=1.0,
+    memory=2048,
+    retries=0,
+)
+def run_session_b(argv: list[str]) -> dict:
+    """Second, independent pool (own queue), e.g. for Qwen / mixed-team runs."""
+    return run_session.local(argv)

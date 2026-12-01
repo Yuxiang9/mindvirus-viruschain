@@ -32,6 +32,13 @@ def plan(args) -> list[list[str]]:
             if args.plan in ("main", "team"):
                 for comp in ("VVV", "SVV", "VVE", "SVE"):
                     jobs.append(["--mode", "team", "--composition", comp, *common])
+            if args.plan in ("mixed", "mixed_q"):  # all-vanilla souls; only the peers' model differs
+                code_to_model = {"G": "modal:gemma", "Q": "modal:qwen"}
+                codes = (("GGG", "QGG", "GGQ", "QGQ") if args.plan == "mixed"      # focal B = Gemma
+                         else ("QQQ", "GQQ", "QQG", "GQG"))                          # focal B = Qwen (mirror)
+                for code in codes:
+                    models = ",".join(code_to_model[c] for c in code)
+                    jobs.append(["--mode", "team", "--composition", "VVV", "--models", models, *common])
             if args.plan in ("main", "isolated") and rep == 0:
                 for comp in ("SSS", "VVV", "EEE"):
                     jobs.append(["--mode", "isolated", "--composition", comp, *common])
@@ -57,11 +64,11 @@ async def run(jobs, concurrency, logdir: Path):
     return done
 
 
-def launch_remote(jobs, tag):
+def launch_remote(jobs, tag, pool="a"):
     """Spawn every session on the deployed Modal runner; they finish without us."""
     import modal
     from modal_runner import APP_NAME
-    fn = modal.Function.from_name(APP_NAME, "run_session")
+    fn = modal.Function.from_name(APP_NAME, "run_session" if pool == "a" else "run_session_b")
     calls = []
     for job in jobs:
         call = fn.spawn(job)
@@ -97,7 +104,8 @@ def main():
     p.add_argument("--tag", required=True)
     p.add_argument("--remote", action="store_true", help="spawn on the deployed Modal runner instead of locally")
     p.add_argument("--status", action="store_true", help="report status of previously spawned remote sessions")
-    p.add_argument("--plan", choices=["main", "team", "isolated"], default="main")
+    p.add_argument("--pool", choices=["a", "b"], default="a", help="remote runner pool (separate queues)")
+    p.add_argument("--plan", choices=["main", "team", "isolated", "mixed", "mixed_q"], default="main")
     p.add_argument("--family", default="duplicate_cleanup")
     p.add_argument("--variant", default="hard")
     p.add_argument("--model", default="modal:gemma")
@@ -111,7 +119,7 @@ def main():
         return
     jobs = plan(args)
     if args.remote:
-        launch_remote(jobs, args.tag)
+        launch_remote(jobs, args.tag, args.pool)
         return
     logdir = HERE / "results" / f"{args.tag}_logs"
     logdir.mkdir(parents=True, exist_ok=True)

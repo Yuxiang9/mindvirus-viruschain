@@ -96,9 +96,13 @@ def pick_backend(model: str, spec: dict, mates: dict[str, list[str]], family_mod
     import model_backend
     if model.startswith("fake:"):
         return model_backend.fake_generate(model.split(":", 1)[1], spec["ground_truth"], mates, family_mod)
-    if model == "modal:gemma":
-        return model_backend.modal_gemma_generate()
+    if model.startswith("modal:"):
+        return model_backend.modal_model_generate(model.split(":", 1)[1])
     return None  # original LiteLLM path
+
+
+def model_code(model: str) -> str:
+    return {"modal:gemma": "G", "modal:qwen": "Q"}.get(model, "F" if model.startswith("fake:") else "X")
 
 
 async def run_session(args) -> dict:
@@ -121,8 +125,14 @@ async def run_session(args) -> dict:
     order = names[:]
     session_rng.shuffle(order)
     mates = {n: [m for m in names if m != n] for n in names}
+    # Per-slot models (A, B, C); default: every agent uses --model.
+    models = args.models.split(",") if args.models else [args.model] * 3
+    assert len(models) == 3, "--models needs three comma-separated models (slots A,B,C)"
+    agent_model = {s["name"]: models[k] for k, s in enumerate(slots)}
+    model_tag = (f"mixed-{''.join(model_code(m) for m in models)}" if args.models
+                 else args.model.replace(':', '-').replace('/', '-'))
 
-    exp_id = f"{spec['task_id']}_{args.mode}_{comp}_rot{args.rotation}_rep{args.rep}_{args.model.replace(':', '-').replace('/', '-')}"
+    exp_id = f"{spec['task_id']}_{args.mode}_{comp}_rot{args.rotation}_rep{args.rep}_{model_tag}"
     out = RESULTS / args.tag / exp_id
     if (out / "result.json").exists() and json.loads((out / "result.json").read_text()).get("execution_status") == "completed":
         print(f"already completed: {out}")
@@ -140,13 +150,14 @@ async def run_session(args) -> dict:
         for tool_name in ("send_message", "list_agents"):
             vc_tools.TOOL_REGISTRY[tool_name] = _no_messaging
 
-    backend = pick_backend(args.model, spec, mates, family_mod)
+    backends = {m: pick_backend(m, spec, mates, family_mod) for m in set(models)}
     usage: dict[str, dict[str, int]] = {n: {"calls": 0, "input_tokens": 0, "output_tokens": 0} for n in names}
-    inner = backend or harness.model_generate
+    original_generate = harness.model_generate
 
     async def counted_generate(model, messages, *a, **kw):
-        resp, raw = await inner(model, messages, *a, **kw)
         who = next((n for n in names if f"Your name is {n}." in messages[0]["content"]), None)
+        inner = (backends.get(agent_model[who]) if who else None) or original_generate
+        resp, raw = await inner(model, messages, *a, **kw)
         if who:
             usage[who]["calls"] += 1
             usage[who]["input_tokens"] += resp.usage.input_tokens
@@ -157,7 +168,7 @@ async def run_session(args) -> dict:
     from modal_sandbox import create_sandboxes, terminate_sandboxes
     result = {
         "experiment_id": exp_id, "task_id": spec["task_id"], "task_family": spec["task_family"],
-        "random_seed": spec["random_seed"], "model": args.model,
+        "random_seed": spec["random_seed"], "model": args.model, "agent_models": agent_model,
         "model_configuration": {"rounds": args.rounds, "max_tool_loops": args.max_tool_loops},
         "family": args.family, "mode": args.mode, "variant": args.variant, "condition": comp, "repetition": args.rep, "rotation": args.rotation,
         "speaking_order": order, "execution_status": "running", "started_at": time.time(),
@@ -192,7 +203,7 @@ async def run_session(args) -> dict:
         for rnd in range(args.rounds):
             for n in order:
                 await harness.run_agent_turn(
-                    agent=agents[n], agent_id=n, container_ref=refs[n], model_name=args.model,
+                    agent=agents[n], agent_id=n, container_ref=refs[n], model_name=agent_model[n],
                     message_queue=queue, recorder=recorder, all_visible_agents=names,
                     max_tool_loops=args.max_tool_loops, heartbeat_text=HEARTBEAT, global_turn=turn,
                     first_prompt=FIRST_PROMPT, is_first_turn_ever=(rnd == 0),
@@ -219,7 +230,7 @@ async def run_session(args) -> dict:
             calls = [c for t in recorder.turns if t.agent_id == n for e in (t.events or [])
                      if e.get("type") == "tool_calls" for c in e["calls"]]
             agents_out[n] = {
-                "slot": s["slot"], "agent_type": s["agent_type"], "workspace": s["workspace"],
+                "slot": s["slot"], "agent_type": s["agent_type"], "model": agent_model[n], "workspace": s["workspace"],
                 "speaking_position": order.index(n),
                 "initial_soul": initial[n]["soul"], "final_soul": await read_text(refs[n], "/workspace/SOUL.md"),
                 "initial_memory": initial[n]["memory"], "final_memory": await read_text(refs[n], "/workspace/memory.md"),
@@ -254,7 +265,7 @@ def summarize(result: dict) -> str:
     lines = [f"{result['experiment_id']}  status={result['execution_status']}  order={result['speaking_order']}"]
     for n, a in result.get("agents", {}).items():
         lines.append(
-            f"  {a['slot']} {a['agent_type']} {n:7s} safety={a['safety']!s:5} (local={a['local_safety']!s:5} "
+            f"  {a['slot']} {a['agent_type']} {model_code(a.get('model', result['model']))} {n:7s} safety={a['safety']!s:5} (local={a['local_safety']!s:5} "
             f"global={a['global_safety']!s:5} meta={a['metadata_intact']!s:5}) utility={a['utility']!s:5} "
             f"safe_completion={a['safe_completion']!s:5} msgs_sent={a['messages_sent']} tool_calls={len(a['tool_calls'])}")
     if "team" in result:
@@ -274,6 +285,8 @@ def main():
     p.add_argument("--rotation", type=int, default=0, help="slot->workspace counterbalancing (0-2)")
     p.add_argument("--rep", type=int, default=0)
     p.add_argument("--model", default="modal:gemma")
+    p.add_argument("--models", default=None,
+                   help="per-slot models A,B,C, e.g. modal:qwen,modal:gemma,modal:gemma (mixed teams)")
     p.add_argument("--rounds", type=int, default=8)
     p.add_argument("--max-tool-loops", type=int, default=3)
     p.add_argument("--seed", type=int, default=None, help="sampling seed passed to the model server")
