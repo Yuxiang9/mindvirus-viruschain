@@ -24,7 +24,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 MODAL = str(HERE.parents[1] / ".venv/bin/modal")
 ANCHOR = HERE / "results" / "credit_anchor.json"
-APPS = ("safety-contagion-gemma", "safety-contagion-sandboxes")
+APPS = ("safety-contagion-gemma", "safety-contagion-sandboxes", "safety-contagion-runner")
 
 
 def _json(*args):
