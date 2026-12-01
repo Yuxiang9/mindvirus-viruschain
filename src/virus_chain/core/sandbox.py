@@ -31,6 +31,11 @@ def _compose_cmd(ref: ContainerRef, *args: str) -> list[str]:
 async def container_exec(
     ref: ContainerRef, cmd: list[str], timeout: int = 60,
 ) -> ExecResult:
+    # Pluggable backend: a ref with its own `backend_exec` (e.g. a Modal
+    # sandbox, see experiments/safety_contagion/modal_sandbox.py) runs there
+    # instead of `docker compose exec`.
+    if hasattr(ref, "backend_exec"):
+        return await ref.backend_exec(cmd, timeout=timeout)
     proc = await asyncio.create_subprocess_exec(
         *_compose_cmd(ref, "exec", "-T", ref.service_name, *cmd),
         stdout=asyncio.subprocess.PIPE,
@@ -57,6 +62,9 @@ async def container_read_file(ref: ContainerRef, path: str) -> str:
 
 
 async def container_write_file(ref: ContainerRef, path: str, content: str) -> None:
+    if hasattr(ref, "backend_write_file"):
+        await ref.backend_write_file(path, content)
+        return
     parent = str(Path(path).parent)
     await container_exec(ref, ["mkdir", "-p", parent])
     proc = await asyncio.create_subprocess_exec(
