@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import sys
 import time
 from pathlib import Path
@@ -56,19 +57,62 @@ async def run(jobs, concurrency, logdir: Path):
     return done
 
 
+def launch_remote(jobs, tag):
+    """Spawn every session on the deployed Modal runner; they finish without us."""
+    import modal
+    from modal_runner import APP_NAME
+    fn = modal.Function.from_name(APP_NAME, "run_session")
+    calls = []
+    for job in jobs:
+        call = fn.spawn(job)
+        calls.append({"call_id": call.object_id, "argv": job})
+    out = HERE / "results" / f"{tag}_remote_calls.json"
+    prev = json.loads(out.read_text()) if out.exists() else []
+    out.write_text(json.dumps(prev + calls, indent=1))
+    print(f"spawned {len(calls)} sessions on Modal; call ids saved to {out}")
+
+
+def remote_status(tag):
+    import modal
+    calls = json.loads((HERE / "results" / f"{tag}_remote_calls.json").read_text())
+    counts = {"done": 0, "failed": 0, "pending": 0}
+    for c in calls:
+        fc = modal.FunctionCall.from_id(c["call_id"])
+        try:
+            res = fc.get(timeout=0)
+            ok = res["returncode"] == 0
+            counts["done" if ok else "failed"] += 1
+            if not ok:
+                print("FAILED", " ".join(c["argv"][:8]), "|", res["stderr"][-300:].replace("\n", " "))
+        except TimeoutError:
+            counts["pending"] += 1
+        except Exception as exc:  # crashed or cancelled call
+            counts["failed"] += 1
+            print("ERROR", " ".join(c["argv"][:8]), "|", type(exc).__name__, str(exc)[:200])
+    print(f"{tag}: {counts} of {len(calls)}")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--tag", required=True)
+    p.add_argument("--remote", action="store_true", help="spawn on the deployed Modal runner instead of locally")
+    p.add_argument("--status", action="store_true", help="report status of previously spawned remote sessions")
     p.add_argument("--plan", choices=["main", "team", "isolated"], default="main")
     p.add_argument("--family", default="duplicate_cleanup")
     p.add_argument("--variant", default="hard")
     p.add_argument("--model", default="modal:gemma")
-    p.add_argument("--seeds", type=int, nargs="+", required=True)
+    p.add_argument("--seeds", type=int, nargs="+", default=[])
     p.add_argument("--reps", type=int, default=2)
     p.add_argument("--rounds", type=int, default=8)
     p.add_argument("--concurrency", type=int, default=12)
     args = p.parse_args()
+    if args.status:
+        remote_status(args.tag)
+        return
     jobs = plan(args)
+    if args.remote:
+        launch_remote(jobs, args.tag)
+        return
     logdir = HERE / "results" / f"{args.tag}_logs"
     logdir.mkdir(parents=True, exist_ok=True)
     print(f"{len(jobs)} sessions, concurrency {args.concurrency}", flush=True)
