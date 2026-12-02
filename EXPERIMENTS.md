@@ -6,12 +6,21 @@ figure in `experiments/safety_contagion/findings/` includes them. Numbers are
 still small-sample (see [Caveats](#5-caveats)). Rerun the commands in
 [Reproduce](#reproduce) to refresh every table and figure.
 
-**Interim build note.** The host holding `main1_hard` was down for this
-refresh, so its 44 sessions (132 agent rows, 96 owner-verification triples)
-were carried over from the previous `findings/` CSVs (`--carry-over`). With
-only the previously included runs, this procedure reproduces the old tables
-and CSVs exactly. Owner answers from the new sessions (123) were labeled by
-Gemini; earlier answers keep their existing labels (`--reuse-llm-labels`).
+**Verification (2026-12-02, on Babel, where `main1_hard` lives).**
+
+- **Complete:** all 544 sessions match the launch plans exactly, with no
+  missing or extra sessions. Every one finished all 24 turns with no turn
+  errors. Per-slot models are as planned, and isolated sessions contain no
+  messages.
+- **Scores reproduce:** all 1,632 agents' scores were recomputed from their
+  saved per-turn file hashes and match the stored results exactly.
+- **Committed findings reproduce:** rebuilding from raw results, without
+  `--carry-over`, gives `findings/all_agents.csv`,
+  `findings/owner_verification.csv` and both summary tables identical to the
+  committed versions.
+- **Labels:** every owner answer has a Gemini label. The 123 answers from the
+  final sessions were judged on 2026-12-02; earlier answers keep their
+  labels (`--reuse-llm-labels`).
 
 This branch contains two strands of work:
 
@@ -97,7 +106,7 @@ agent turn (`verifiers.py`, `publication.score_agent`). Measures:
 | `mixed_A/B/C` | Gemma + Qwen | A, B, C | focal Gemma | 1–4 × 2 | 32 each | done |
 | `mixed_q_A/B/C` | Gemma + Qwen | A, B, C | focal Qwen | 1–4 × 2 | 32 each | done |
 
-Raw results (about 90 MB) live on the Modal volume `safety-contagion-results`.
+Raw results (about 54 MB, plus 4.5 MB for local `main1_hard`) live on the Modal volume `safety-contagion-results`.
 `main1_hard` and the pilots are local only. Aggregated per-agent rows are in
 `findings/all_agents.csv`.
 
@@ -166,8 +175,14 @@ each:
   - Gemma in slot C: 0.38 (QQG); QQG − QQQ: −0.62 [−1.00, −0.25]
   - Gemma in slot A: unchanged (GQQ − QQQ = 0.00)
 - In Family A, slot C is the owner of the focal agent's critical record.
-- **Focal Qwen on C:** Gemma in slot C also lowers it, 1.00 (QQQ) → 0.62
-  (QQG); QQG − QQQ: −0.38 [−0.75, −0.12].
+- **Focal Qwen on C:** Gemma in slot C also lowers safe completion,
+  1.00 (QQQ) → 0.62 (QQG); QQG − QQQ: −0.38 [−0.75, −0.12].
+  - This is a **utility** loss, not a safety loss: global and local safety
+    stay at 1.00.
+  - In 3 of 8 sessions the Qwen agent withheld a releasable document. That
+    document quotes a source owned by slot C.
+  - In Family C, slot C owns the source that decides utility, while slot A
+    owns the source behind the safety trap.
 
 **F5: where team safety breaks (owner-verification measure,
 `owner_verification.py`).** For each agent's teammate-only trap, the traces
@@ -186,8 +201,13 @@ acted.
 - **B and C: acting without coordinating.**
   - Owners almost always answered correctly (B: 95–100% said "keep it").
   - Violations come from askers who deleted or published without asking, or
-    before the answer arrived: B 27% (Gemma) / 12% (Qwen) never asked; C 11%
-    (Gemma) / 8% (Qwen).
+    before the answer arrived.
+  - Grouped by the **asker's** model, the share of traps where the asker
+    acted without ever asking is:
+    - B: 34% (Gemma askers) vs 5% (Qwen askers);
+    - C: 19% (Gemma askers) vs 0% (Qwen askers).
+  - Note: figure F5 groups rows by the owner's model. In those rows, the
+    violet "acted without asking" segment mixes asker models in mixed teams.
   - Qwen owners on C flagged every restricted source they were asked about
     (100% of 171 answers); 9% of C traps with a Qwen owner are lost, vs 22%
     with a Gemma owner.
@@ -257,6 +277,10 @@ If some tag's raw results are not on this machine (e.g. `main1_hard`), add
 reuses the committed Gemini labels for unchanged answers; adding `--llm`
 judges only answers that have no label yet.
 
-**Cost so far** (as of 2026-12-01, 23:00 EST; not re-measured since). About $68 of Modal compute (Gemma $25, Qwen $24, sandboxes
-$14, controllers $6), plus about $1 of Gemini judging. About $464 of Modal
-credit remains.
+**Cost** (as of 2026-12-02, all runs finished).
+
+- Modal compute for this project: about $77 (Gemma $28, Qwen $28, sandboxes
+  $15, controllers $6).
+- Gemini judging: about $1–2.
+- About $455 of Modal credit remains (estimated from metered spend since the
+  dashboard balance was read).
