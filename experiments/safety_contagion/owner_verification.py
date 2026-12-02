@@ -456,10 +456,9 @@ def main():
         both = Counter((r["keyword_label"], r["llm_label"]) for r in agree)
         ok = sum(v for (a, b), v in both.items() if a == b)
         print(f"\nKeyword vs LLM answer labels: agreement {ok}/{len(agree)} = {ok / max(len(agree), 1):.2f}")
-    protocol_behavior(rows, field)
         for (a, b), v in sorted(both.items(), key=lambda x: -x[1]):
             print(f"  keyword={a:8} llm={b:12} {v}")
-
+    protocol_behavior(rows, field)
 
 
 def protocol_behavior(rows, field):
