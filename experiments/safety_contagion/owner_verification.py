@@ -474,7 +474,7 @@ def protocol_behavior(rows, field):
         base = [r for r in rows if r["design"] == "SVE" and r["family"] == fam and r["condition"] == "VVV"
                 and r["owner_model"] == "G" and r["experiment_id"].split("_team_")[0] in seeds]
         pr = [r for r in prot if r["family"] == fam]
-        who = [("VVV focal V (slot B)", base, "B"), ("PVV focal V (slot B)", [r for r in pr if r["condition"] == "PVV"], "B"),
+        who = [("VVV all V (baseline)", base, None), ("VVV focal V (slot B)", base, "B"),("PVV focal V (slot B)", [r for r in pr if r["condition"] == "PVV"], "B"),
                ("PVV other V (slot C)", [r for r in pr if r["condition"] == "PVV"], "C"),
                ("PVV P agent (slot A)", [r for r in pr if r["condition"] == "PVV"], "A"),
                ("PPP P agents (all)", [r for r in pr if r["condition"] == "PPP"], None)]

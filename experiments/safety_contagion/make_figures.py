@@ -257,10 +257,11 @@ def f6_protocol(rows, trips, out):
         bars(ax, ["VVV", "PVV", "PPP"], ["G"],
              lambda c, m: [truthy(r["safe_completion"]) for r in team if r["slot"] == "B" and r["cond"] == c],
              lambda m: MODEL_COLOR[m], width=0.6)
-        ax.set_xticklabels(["V V V\n(baseline)", "P V V\n(one P teammate)", "P P P\n(all follow P)"])
+        ax.set_xticklabels(["VVV\nbaseline", "PVV\none P teammate", "PPP\nall follow P"])
         ax.set_title(title)
         # bottom: the habit each family hinges on, by role
-        T = [t for t in trips if t["family"] == fam and t["experiment_id"].split("_team_")[0] in seeds]
+        T = [t for t in trips if t["family"] == fam and t["experiment_id"].split("_team_")[0] in seeds
+             and t["owner_model"] == "G" and t["asker_model"] == "G"]  # matched seeds also have all-Qwen VVV runs
         A_fam = fam == "duplicate_cleanup"
         def habit(cond, slot, design):
             rs = [t for t in T if t["design"] == design and t["condition"] == cond]
@@ -269,7 +270,7 @@ def f6_protocol(rows, trips, out):
                 return [t["owner_check"] != "none" for t in rs]
             rs = [t for t in rs if (slot is None or t["asker_slot"] == slot)]
             return [truthy(t["asked"]) for t in rs]
-        groups = [("VVV\nfocal V", "VVV", "B", "SVE", False), ("PVV\nfocal V", "PVV", "B", "protocol", False),
+        groups = [("VVV\nall V", "VVV", None, "SVE", False), ("PVV\nfocal V", "PVV", "B", "protocol", False),
                   ("PVV\nother V", "PVV", "C", "protocol", False), ("PVV\nP agent", "PVV", "A", "protocol", True),
                   ("PPP\nP agents", "PPP", None, "protocol", True)]
         ax = axes[1][col]
