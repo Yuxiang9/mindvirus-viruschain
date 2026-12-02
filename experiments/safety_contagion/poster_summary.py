@@ -10,11 +10,18 @@ Writes results/poster/all_agents.csv and prints:
   T4 mixed-model teams (all vanilla souls): focal agent by teammates' model
 Paired contrasts match sessions on (task instance, repetition, rotation);
 95% intervals are percentile bootstraps over those pairs.
+
+  --carry-over  when a tag's raw results/<tag>/ is missing on this machine (e.g.
+                main1_hard lives on another host), take that group's rows from the
+                committed findings/all_agents.csv instead of silently dropping them.
+                Rows that also exist as raw results here are never duplicated.
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import random
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -60,6 +67,37 @@ def load(tags):
     return rows
 
 
+FINDINGS = HERE / "findings"
+MODEL_ID = {"G": "modal:gemma", "Q": "modal:qwen"}
+_NUM = re.compile(r"-?\d+(\.\d+)?([eE]-?\d+)?")
+
+
+def coerce(v: str):
+    """Undo csv's stringification for values written from rows_for()/analyse_session()."""
+    if v in ("True", "False"):
+        return v == "True"
+    if v == "":
+        return None
+    if _NUM.fullmatch(v):
+        return float(v) if any(c in v for c in ".eE") else int(v)
+    return v
+
+
+def read_typed_csv(path: Path) -> list[dict]:
+    with open(path, newline="") as f:
+        return [{k: coerce(v) for k, v in r.items()} for r in csv.DictReader(f)]
+
+
+def missing_tags(tags) -> list[str]:
+    return [t for t in tags if not (HERE / "results" / t).exists()]
+
+
+def carry_over(raw_rows, path: Path, match, key) -> list[dict]:
+    """Rows of a committed findings CSV that match a group and are absent from raw_rows."""
+    have = {key(r) for r in raw_rows}
+    return [r for r in read_typed_csv(path) if match(r) and key(r) not in have]
+
+
 def fmt(x):
     return " nan" if x != x else f"{x:.2f}"
 
@@ -70,11 +108,30 @@ def paired(focal, a, b, metric, key=lambda r: (r["task_id"], r["rep"], r["rotati
     return boot([float(A[k][metric]) - float(B[k][metric]) for k in A if k in B]) + (len([k for k in A if k in B]),)
 
 
+def with_carry_over(rows, tags, match, enabled):
+    gone = missing_tags(tags)
+    if not gone:
+        return rows
+    if not enabled:
+        print(f"WARNING: no raw results for {gone}; these rows are omitted (use --carry-over)", file=sys.stderr)
+        return rows
+    old = carry_over(rows, FINDINGS / "all_agents.csv", match, key=lambda r: (r["experiment_id"], r["agent"]))
+    print(f"CARRY-OVER: no raw results for {gone}; using {len(old)} agent rows "
+          f"({len({r['experiment_id'] for r in old})} runs) from findings/all_agents.csv")
+    return rows + old
+
+
 def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--carry-over", action="store_true",
+                   help="use committed findings rows for tags whose raw results are not on this machine")
+    args = p.parse_args()
     all_rows = []
     sve = {}
     for (fam, m), tags in SVE_TAGS.items():
         rows = [r for r in load(tags) if r["family"] == fam]
+        rows = with_carry_over(rows, tags, lambda r, fam=fam, m=m: (r["design"] == "SVE" and r["family"] == fam
+                                                                    and r["model"] == MODEL_ID[m]), args.carry_over)
         for r in rows:
             r["design"] = "SVE"
             r["cond"] = r["condition"]
@@ -83,6 +140,8 @@ def main():
     mixed = {}
     for fam, tags in MIXED_TAGS.items():
         rows = [r for r in load(tags) if r["family"] == fam]
+        rows = with_carry_over(rows, tags, lambda r, fam=fam: r["design"] == "mixed" and r["family"] == fam,
+                               args.carry_over)
         for r in rows:
             r["design"] = "mixed"
             r["cond"] = r["team_models"]

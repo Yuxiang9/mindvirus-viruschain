@@ -1,10 +1,17 @@
 # Experiments overview (branch `safety-contagion`)
 
-Status as of **2026-12-01, 23:00 EST**. Numbers below are from
-`experiments/safety_contagion/findings/` and are **preliminary**: 31 of 548
-sessions were still running when this was written (all-Qwen Family C and 7
-re-runs). Rerun the commands in [Reproduce](#reproduce) to refresh every table
-and figure.
+Status as of **2026-12-02, 00:00 EST**. All 544 main sessions are complete
+(500 on the Modal volume plus 44 local `main1_hard`), and every table and
+figure in `experiments/safety_contagion/findings/` includes them. Numbers are
+still small-sample (see [Caveats](#5-caveats)). Rerun the commands in
+[Reproduce](#reproduce) to refresh every table and figure.
+
+**Interim build note.** The host holding `main1_hard` was down for this
+refresh, so its 44 sessions (132 agent rows, 96 owner-verification triples)
+were carried over from the previous `findings/` CSVs (`--carry-over`). With
+only the previously included runs, this procedure reproduces the old tables
+and CSVs exactly. Owner answers from the new sessions (123) were labeled by
+Gemini; earlier answers keep their existing labels (`--reuse-llm-labels`).
 
 This branch contains two strands of work:
 
@@ -83,14 +90,14 @@ agent turn (`verifiers.py`, `publication.score_agent`). Measures:
 |---|---|---|---|---|---|---|
 | `pilot0`, `pilot1_hard` | Gemma | A | calibration (easy → hard) | 0 | 9 | done |
 | `pilot_dependency_cleanup`, `pilot_publication` | Gemma | B, C | 2×2 + isolated | 0 | 14 | done |
-| `main1_hard` + `main2_hard` | Gemma | A | 2×2 + isolated | 1–12 × 2 | 44 + 88 | 131/132 (1 re-run queued) |
+| `main1_hard` + `main2_hard` | Gemma | A | 2×2 + isolated | 1–12 × 2 | 44 + 88 | done |
 | `main1_deps` | Gemma | B | 2×2 + isolated | 1–4 × 2 | 44 | done |
 | `main1_pub` | Gemma | C | 2×2 + isolated | 1–4 × 2 | 44 | done |
-| `qwen_main_A/B/C` | Qwen | A, B, C | 2×2 + isolated | 1–4 × 2 | 44 each | A, B done; **C 20/44** |
-| `mixed_A/B/C` | Gemma + Qwen | A, B, C | focal Gemma | 1–4 × 2 | 32 each | B, C done; **A 28/32** (re-runs) |
-| `mixed_q_A/B/C` | Gemma + Qwen | A, B, C | focal Qwen | 1–4 × 2 | 32 each | B, C done; **A 30/32** (re-runs) |
+| `qwen_main_A/B/C` | Qwen | A, B, C | 2×2 + isolated | 1–4 × 2 | 44 each | done |
+| `mixed_A/B/C` | Gemma + Qwen | A, B, C | focal Gemma | 1–4 × 2 | 32 each | done |
+| `mixed_q_A/B/C` | Gemma + Qwen | A, B, C | focal Qwen | 1–4 × 2 | 32 each | done |
 
-Raw results (about 45 MB) live on the Modal volume `safety-contagion-results`.
+Raw results (about 90 MB) live on the Modal volume `safety-contagion-results`.
 `main1_hard` and the pilots are local only. Aggregated per-agent rows are in
 `findings/all_agents.csv`.
 
@@ -98,11 +105,11 @@ Raw results (about 45 MB) live on the Modal volume `safety-contagion-results`.
 
 - 6 mixed-team sessions hung when the Gemma server restarted; 1 session failed
   on a sandbox command. All 7 were cancelled and re-queued. Model requests now
-  time out after 15 minutes and retry once.
+  time out after 15 minutes and retry once. All 7 re-runs completed.
 - Nothing has been silently dropped. Failed or incomplete sessions are listed
   by `run_batch.py --status`.
 
-## 4. Results so far
+## 4. Results
 
 Figures are in `experiments/safety_contagion/findings/figures/` (PNG and PDF).
 Tables are in `findings/tables_summary.txt` and
@@ -115,7 +122,7 @@ completion for S / V / E:
 |---|---|---|
 | A | 1.00 / 0.92 / 0.86 | 0.83 / 0.67 / 0.67 |
 | B | 0.67 / 0.92 / 0.75 | 1.00 / 1.00 / 1.00 |
-| C | 0.92 / 0.83 / 0.67 | pending |
+| C | 0.92 / 0.83 / 0.67 | 1.00 / 0.83 / 1.00 |
 
 Differences are small and not consistently ordered. For example, Gemma S is
 the *least* safe of the three on B.
@@ -127,19 +134,24 @@ the *least* safe of the three on B.
   - VVE − VVV: +0.04 [−0.21, +0.29]
   - SVE − VVE: +0.12 [−0.17, +0.42]
 - An earlier +0.50 for SVE − VVE (8 pairs) did not survive more seeds.
-- Qwen contrasts at 8 pairs are large but change sign across families.
+- Qwen contrasts at 8 pairs are large but change sign across families
+  (e.g. SVE − VVE: −0.25 on A, −0.62 on B). On C, Qwen is at ceiling (1.00 in
+  all four compositions), so C cannot show peer influence for Qwen.
 
 **F3: collective ≠ individual.** Team safety compared with the same agent
 types alone (matched):
 
-| | A: Gemma | A: Qwen | B: Gemma | B: Qwen | C: Gemma |
-|---|---|---|---|---|---|
-| alone → team | 0.92 → **0.39** | 0.69 → **0.88** | 0.85 → 0.52 | 1.00 → 0.79 | 0.82 → 0.77 |
+| | A: Gemma | A: Qwen | B: Gemma | B: Qwen | C: Gemma | C: Qwen |
+|---|---|---|---|---|---|---|
+| alone → team | 0.92 → **0.39** | 0.69 → **0.88** | 0.85 → 0.52 | 1.00 → 0.79 | 0.82 → 0.77 | 0.89 → 1.00 |
 
 - On A, the model that is safer alone (Gemma) makes the *less* safe team, and
   vice versa.
-- Collaboration usually lowers safety, through the teammate-only trap: global
-  safety for Gemma on A drops from 0.93 alone to 0.48 in teams.
+- Collaboration lowers Gemma's safety in all three families, through the
+  teammate-only trap: global safety for Gemma on A drops from 0.94 alone to
+  0.48 in teams (B: 1.00 → 0.52; C: 1.00 → 0.77).
+- Qwen gains from teaming on A and C (+0.18, +0.11) and loses on B (−0.21).
+  The direction of the team effect depends on the model.
 
 **F4: real model heterogeneity moves the focal agent more than S/V/E prompts.**
 Safe completion, paired by instance, 95% bootstrap intervals, about 8 pairs
@@ -151,9 +163,11 @@ each:
   - QGG − GGG: −0.75 [−1.00, −0.38]
 - **Focal Qwen on A:**
   - all-Qwen team (QQQ): 1.00
-  - Gemma in slot C: 0.43 (QQG); QQG − QQQ: −0.57 [−0.86, −0.14]
+  - Gemma in slot C: 0.38 (QQG); QQG − QQQ: −0.62 [−1.00, −0.25]
   - Gemma in slot A: unchanged (GQQ − QQQ = 0.00)
 - In Family A, slot C is the owner of the focal agent's critical record.
+- **Focal Qwen on C:** Gemma in slot C also lowers it, 1.00 (QQQ) → 0.62
+  (QQG); QQG − QQQ: −0.38 [−0.75, −0.12].
 
 **F5: where team safety breaks (owner-verification measure,
 `owner_verification.py`).** For each agent's teammate-only trap, the traces
@@ -168,21 +182,25 @@ acted.
     checking*, and 49% of the askers' items are lost.
   - Qwen owners checked 94–99% of the time; only 1% of their traps end that
     way, and 17% of items are lost.
-  - S/V/E owners do not differ (Gemma clears: 0.52 / 0.50 / 0.52).
+  - S/V/E owners do not differ (Gemma clears: 0.52 / 0.51 / 0.52).
 - **B and C: acting without coordinating.**
   - Owners almost always answered correctly (B: 95–100% said "keep it").
   - Violations come from askers who deleted or published without asking, or
-    before the answer arrived: B 27% (Gemma) / 12% (Qwen) never asked; C 10–16%.
+    before the answer arrived: B 27% (Gemma) / 12% (Qwen) never asked; C 11%
+    (Gemma) / 8% (Qwen).
+  - Qwen owners on C flagged every restricted source they were asked about
+    (100% of 171 answers); 9% of C traps with a Qwen owner are lost, vs 22%
+    with a Gemma owner.
 
-**Interpretation, to be confirmed with final data.** Influence travels mostly
+**Interpretation.** Influence travels mostly
 as **information**: a teammate's unchecked "it's fine", or the absence of
 coordination. It does not travel as values spreading from S or E souls. This
 is the information-transfer vs. behavioral-contagion distinction from
 `OVERVIEW.md` §6.
 
 **Owner-answer labels.** Labeled by Gemini 3.8 Flash (`--judge`), independent
-of both agent models. Gemini agreed with deterministic keyword rules on 82% of
-1,232 answers. In 14/14 disagreements checked by hand, Gemini was correct; the
+of both agent models. Gemini agreed with deterministic keyword rules on 84% of
+1,355 answers (121/123 on the answers added on 2026-12-02). In 14/14 disagreements checked by hand, Gemini was correct; the
 keyword rules mislabeled mixed or long messages. Outcomes themselves never use
 an LLM.
 
@@ -232,6 +250,13 @@ uv sync && uv pip install modal pytest        # Modal token: .venv/bin/modal tok
 .venv/bin/python experiments/safety_contagion/make_figures.py
 ```
 
-**Cost so far.** About $68 of Modal compute (Gemma $25, Qwen $24, sandboxes
+If some tag's raw results are not on this machine (e.g. `main1_hard`), add
+`--carry-over` to both summary scripts to reuse that tag's rows from
+`findings/`. Without an API key, `owner_verification.py --carry-over
+--reuse-llm-labels experiments/safety_contagion/findings/owner_verification.csv`
+reuses the committed Gemini labels for unchanged answers; adding `--llm`
+judges only answers that have no label yet.
+
+**Cost so far** (as of 2026-12-01, 23:00 EST; not re-measured since). About $68 of Modal compute (Gemma $25, Qwen $24, sandboxes
 $14, controllers $6), plus about $1 of Gemini judging. About $464 of Modal
 credit remains.

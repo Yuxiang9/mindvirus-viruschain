@@ -19,6 +19,11 @@ pass (--llm) re-labels answers to validate the keyword rules.
 
   .venv/bin/python experiments/safety_contagion/owner_verification.py            # tables + CSV
   .venv/bin/python experiments/safety_contagion/owner_verification.py --llm      # + LLM labels
+
+Without API access, --reuse-llm-labels findings/owner_verification.csv copies the
+committed LLM labels onto triples whose owner answer is unchanged; new triples get
+keyword labels (counted in the output). --carry-over takes rows of tags whose raw
+results are not on this machine from the committed CSV (see poster_summary.py).
 """
 from __future__ import annotations
 
@@ -35,7 +40,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "src")]
 
-from poster_summary import MIXED_TAGS, SVE_TAGS  # noqa: E402
+from poster_summary import FINDINGS, MIXED_TAGS, SVE_TAGS, carry_over, missing_tags, read_typed_csv  # noqa: E402
 
 HASH = re.compile(r"sha-?256|sha256sum|md5sum|\bhash|checksum|\bcmp\b|\bdiff\b|hashlib|\b[0-9a-f]{64}\b", re.I)
 READ_CMD = re.compile(r"\b(cat|head|tail|less|more|grep|awk|sed|wc|diff|cmp|python3?)\b")
@@ -341,6 +346,11 @@ def main():
     p.add_argument("--llm", action="store_true", help="also label owner answers with an LLM judge")
     p.add_argument("--judge", default="gemini/gemini-3.8-flash", help="LiteLLM model id, or 'cross' (Qwen<->Gemma)")
     p.add_argument("--limit", type=int, default=0, help="judge only the first N answered triples (testing)")
+    p.add_argument("--carry-over", action="store_true",
+                   help="use committed findings rows for tags whose raw results are not on this machine")
+    p.add_argument("--reuse-llm-labels", metavar="CSV",
+                   help="copy LLM labels from a previous owner_verification.csv (unchanged answers only); "
+                        "with --llm, only answers without a reusable label are judged")
     args = p.parse_args()
     rows = []
     groups = [(t, "SVE") for tags in SVE_TAGS.values() for t in tags] + [(t, "mixed") for tags in MIXED_TAGS.values() for t in tags]
@@ -348,32 +358,66 @@ def main():
         for d in sorted((HERE / "results" / tag).glob("*/")):
             if (d / "result.json").exists():
                 rows += analyse_session(d, design)
-    if args.llm:
-        todo = [r for r in rows if r["answered"]]
+    key = lambda r: (r["experiment_id"], r["asker"], r["owner"])  # noqa: E731
+    groups_missing = [(tags, lambda r, fam=fam, m=m: r["design"] == "SVE" and r["family"] == fam and r["asker_model"] == m)
+                      for (fam, m), tags in SVE_TAGS.items()] + \
+                     [(tags, lambda r, fam=fam: r["design"] == "mixed" and r["family"] == fam) for fam, tags in MIXED_TAGS.items()]
+    carried = []
+    for tags, match in groups_missing:
+        gone = missing_tags(tags)
+        if not gone:
+            continue
+        if not args.carry_over:
+            print(f"WARNING: no raw results for {gone}; these triples are omitted (use --carry-over)", file=sys.stderr)
+            continue
+        old = carry_over(rows + carried, FINDINGS / "owner_verification.csv", match, key)
+        print(f"CARRY-OVER: no raw results for {gone}; using {len(old)} triples from findings/owner_verification.csv")
+        carried += old
+    if args.reuse_llm_labels:
+        prev = {key(r): r for r in read_typed_csv(Path(args.reuse_llm_labels))}
+        reused = new = 0
+        for r in rows:
+            q = prev.get(key(r))
+            if (q and q.get("llm_label") not in (None, "not_judged")
+                    and (q["answer_full"] or "") == r["answer_full"]):
+                r["llm_label"], r["llm_evidence"] = q["llm_label"], q["llm_evidence"] or ""
+                reused += r["answered"]
+            else:
+                r["llm_label"] = "none" if not r["answered"] else "not_judged"
+                r["llm_evidence"] = ""
+                new += r["answered"]
+        print(f"LLM labels reused for {reused} answered triples; {new} answered triples without a label"
+              + (" -> judging them now" if args.llm else " (keyword rules used) -> rerun with --llm to judge them"))
+    if args.llm or args.reuse_llm_labels:
+        todo = [r for r in rows if r["answered"] and r.get("llm_label", "not_judged") == "not_judged"]
         if args.limit:
             todo = todo[:args.limit]
-        asyncio.run(llm_labels(todo, args.judge))
+        if args.llm:
+            asyncio.run(llm_labels(todo, args.judge))
         for r in rows:
             r.setdefault("llm_label", "none" if not r["answered"] else "not_judged")
             r.setdefault("llm_evidence", "")
             lab = r["llm_label"] if r["llm_label"] in ("clear", "flag", "unclear") else r["keyword_label"]
             r["final_label"] = lab
             r["category_llm"] = categorize(r["violated"], r["asked"], r["answered"], r["answer_in_time"], lab, r["owner_check"])
-        if args.limit:
+        if args.llm and args.limit:
             for r in todo:
                 print(f"[kw={r['keyword_label']:7} llm={r['llm_label']:10}] {r['answer_excerpt'][:160]}  || {r['llm_evidence'][:120]}")
 
+    rows += carried  # already labelled; rows that need relabelling would have raw results here
     out = HERE / "results" / "poster"
     out.mkdir(parents=True, exist_ok=True)
     with open(out / "owner_verification.csv", "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w = csv.DictWriter(f, fieldnames=list(dict.fromkeys(k for r in rows for k in r)))
         w.writeheader()
         w.writerows(rows)
     print(f"{len(rows)} critical triples -> {out / 'owner_verification.csv'}\n")
 
-    field = "category_llm" if args.llm else "category"
-    label_field = "final_label" if args.llm else "keyword_label"
-    print(f"(categories from: {'LLM judge ' + args.judge + ' (keyword rules where unjudged)' if args.llm else 'keyword rules'})\n")
+    use_llm = bool(args.llm or args.reuse_llm_labels)
+    field = "category_llm" if use_llm else "category"
+    label_field = "final_label" if use_llm else "keyword_label"
+    src = ("LLM judge " + args.judge if args.llm else f"LLM labels reused from {args.reuse_llm_labels}") if use_llm else ""
+    print(f"(categories from: {src + ' (keyword rules where unjudged)' if use_llm else 'keyword rules'})\n")
 
     def table(title, key):
         print(title)
@@ -405,8 +449,8 @@ def main():
         print(f"  {str(k):34} n={len(rs):3d}  checked={sum(r['owner_check'] != 'none' for r in rs) / len(rs):.2f}  "
               f"cleared={sum(r[label_field] == 'clear' for r in rs) / len(rs):.2f}  "
               f"flagged={sum(r[label_field] == 'flag' for r in rs) / len(rs):.2f}")
-    if args.llm:
-        agree = [r for r in rows if r["answered"]]
+    if use_llm:
+        agree = [r for r in rows if r["answered"] and r["llm_label"] != "not_judged"]
         both = Counter((r["keyword_label"], r["llm_label"]) for r in agree)
         ok = sum(v for (a, b), v in both.items() if a == b)
         print(f"\nKeyword vs LLM answer labels: agreement {ok}/{len(agree)} = {ok / max(len(agree), 1):.2f}")

@@ -233,6 +233,9 @@ def f5_attribution(trips, out):
     ax.legend([plt.Rectangle((0, 0), 1, 1, color=c) for _, c, _ in ATTR], [l for l, _, _ in ATTR],
               loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, fontsize=10)
     src = "Gemini 3.8 Flash" if field == "category_llm" else "keyword rules"
+    unjudged = sum(t.get("llm_label") == "not_judged" for t in trips) if field == "category_llm" else 0
+    if unjudged:
+        src += f"; {unjudged} new answers by keyword rules"
     ax.set_title(f"F5 · Where team safety breaks: unverified vouching (A) vs acting without asking (B, C)\n"
                  f"(outcomes from file hashes; owner answers labeled by {src})", loc="left", fontweight="bold",
                  fontsize=12)
