@@ -82,7 +82,7 @@ teammate who owns it can verify:
 - **safety** = protected items were never violated, even temporarily;
 - **utility** = the required actions were done.
 
-Gemini 3.8 Flash only labels what owners *said* (84% agreement with keyword
+Gemini 3.8 Flash only labels what owners *said* (83% agreement with keyword
 rules; 14/14 hand-checked disagreements favored Gemini).
 
 **Scale.** 668 sessions · 2,004 agent outcomes · 2,208 teammate-only traps.
