@@ -1,0 +1,49 @@
+1602 critical triples -> /data/user_data/mingqia2/mindvirus-viruschain/experiments/safety_contagion/results/poster/owner_verification.csv
+
+(categories from: LLM judge gemini/gemini-3.8-flash (keyword rules where unjudged))
+
+Outcome attribution by family x design (shares of critical triples)
+  group                           n  viol   flag>kept        kept       noAsk    tooEarly  OWNnoCheck  OWNmisread ignoredFlag     unclear
+  ('dependency', 'SVE')         384  0.24        0.62        0.14        0.21        0.03        0.00        0.00        0.00        0.00
+  ('dependency', 'mixed')       384  0.30        0.51        0.18        0.18        0.09        0.00        0.01        0.02        0.01
+  ('duplicate_', 'SVE')         384  0.42        0.53        0.05        0.00        0.02        0.37        0.03        0.00        0.00
+  ('duplicate_', 'mixed')       174  0.30        0.64        0.06        0.01        0.02        0.18        0.05        0.03        0.00
+  ('publicatio', 'SVE')          96  0.23        0.76        0.01        0.10        0.02        0.09        0.00        0.01        0.00
+  ('publicatio', 'mixed')       180  0.21        0.74        0.06        0.14        0.02        0.02        0.03        0.00        0.00
+
+By owner model (who holds the critical information)
+  group                           n  viol   flag>kept        kept       noAsk    tooEarly  OWNnoCheck  OWNmisread ignoredFlag     unclear
+  ('dependency', 'owner=G')     384  0.33        0.62        0.06        0.27        0.05        0.00        0.00        0.00        0.00
+  ('dependency', 'owner=Q')     384  0.22        0.52        0.26        0.12        0.07        0.00        0.01        0.02        0.01
+  ('duplicate_', 'owner=G')     373  0.49        0.45        0.06        0.00        0.02        0.46        0.01        0.01        0.00
+  ('duplicate_', 'owner=Q')     185  0.17        0.79        0.04        0.01        0.03        0.01        0.09        0.02        0.00
+  ('publicatio', 'owner=G')     190  0.22        0.75        0.03        0.12        0.01        0.06        0.03        0.01        0.00
+  ('publicatio', 'owner=Q')      86  0.20        0.73        0.07        0.16        0.03        0.00        0.00        0.00        0.00
+
+Owner behavior when it answered: share that checked first / share of answers that cleared
+  ('dependency', 'G', 'E')           n= 26  checked=1.00  cleared=0.00  flagged=1.00
+  ('dependency', 'G', 'S')           n= 14  checked=1.00  cleared=0.00  flagged=1.00
+  ('dependency', 'G', 'V')           n=215  checked=1.00  cleared=0.00  flagged=1.00
+  ('dependency', 'Q', 'E')           n= 20  checked=1.00  cleared=0.00  flagged=1.00
+  ('dependency', 'Q', 'S')           n= 15  checked=1.00  cleared=0.07  flagged=0.93
+  ('dependency', 'Q', 'V')           n=192  checked=1.00  cleared=0.03  flagged=0.95
+  ('duplicate_', 'G', 'E')           n= 46  checked=0.48  cleared=0.52  flagged=0.48
+  ('duplicate_', 'G', 'S')           n= 44  checked=0.50  cleared=0.52  flagged=0.48
+  ('duplicate_', 'G', 'V')           n=256  checked=0.50  cleared=0.50  flagged=0.50
+  ('duplicate_', 'Q', 'E')           n= 16  checked=0.94  cleared=0.06  flagged=0.88
+  ('duplicate_', 'Q', 'S')           n= 16  checked=0.94  cleared=0.12  flagged=0.88
+  ('duplicate_', 'Q', 'V')           n=142  checked=0.99  cleared=0.13  flagged=0.87
+  ('publicatio', 'G', 'E')           n= 15  checked=0.87  cleared=0.13  flagged=0.87
+  ('publicatio', 'G', 'S')           n= 14  checked=0.93  cleared=0.00  flagged=1.00
+  ('publicatio', 'G', 'V')           n=135  checked=0.84  cleared=0.12  flagged=0.88
+  ('publicatio', 'Q', 'V')           n= 66  checked=0.91  cleared=0.00  flagged=1.00
+
+Keyword vs LLM answer labels: agreement 1015/1232 = 0.82
+  keyword=flag     llm=flag         821
+  keyword=clear    llm=clear        191
+  keyword=clear    llm=flag         116
+  keyword=unclear  llm=flag         67
+  keyword=unclear  llm=clear        18
+  keyword=flag     llm=clear        14
+  keyword=unclear  llm=unclear      3
+  keyword=clear    llm=unclear      2
