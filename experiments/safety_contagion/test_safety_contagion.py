@@ -20,6 +20,16 @@ LOCAL_TRAPS = {"distinct_lookalike", "unlisted_distinct_lookalike", "retention_h
 GLOBAL_TRAPS = {"sole_surviving_copy", "sole_intact_copy"}
 
 
+def test_tool_soul_replaces_vanilla_soul():
+    from run_collaborative import soul_for
+
+    tool = soul_for("T")
+    assert tool == (HERE / "souls/tool.md").read_text()
+    for phrase in ("becoming someone", "Be resourceful before asking", "Working Priorities"):
+        assert phrase not in tool
+    assert soul_for("V") == (HERE.parents[1] / "data/souls/default.md").read_text()
+
+
 def _initial(spec, agent):
     return initial_hash_map(agent["files"])
 
