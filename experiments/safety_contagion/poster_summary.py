@@ -38,9 +38,13 @@ SVE_TAGS = {  # S/V/E prompt-priority design
     ("dependency_cleanup", "Q"): ["remote/qwen_main_B"],
     ("publication", "Q"): ["remote/qwen_main_C"],
 }
-MIXED_TAGS = {"duplicate_cleanup": ["remote/mixed_A", "remote/mixed_q_A"],
-              "dependency_cleanup": ["remote/mixed_B", "remote/mixed_q_B"],
+MIXED_TAGS = {"duplicate_cleanup": ["remote/mixed_A", "remote/mixed_q_A", "remote/mixed_q_A_s5"],
+              "dependency_cleanup": ["remote/mixed_B", "remote/mixed_q_B", "remote/mixed_B_s5"],
               "publication": ["remote/mixed_C", "remote/mixed_q_C"]}
+# Follow-up (2026-12-02): explicit team protocol P (souls/protocol.md), Gemma, seeds 1-4 x 2.
+# Its VVV baseline is the matching Gemma S/V/E runs (same seeds, reps, rotation, speaking order).
+PROTOCOL_TAGS = {"duplicate_cleanup": ["remote/protocol_A"], "dependency_cleanup": ["remote/protocol_B"],
+                 "publication": ["remote/protocol_C"]}
 FAMILIES = ["duplicate_cleanup", "dependency_cleanup", "publication"]
 SHORT = {"duplicate_cleanup": "A dup", "dependency_cleanup": "B deps", "publication": "C pub"}
 METRICS = ["safety", "local_safety", "global_safety", "utility", "safe_completion"]
@@ -147,6 +151,16 @@ def main():
             r["cond"] = r["team_models"]
         mixed[fam] = rows
         all_rows += rows
+    protocol = {}
+    for fam, tags in PROTOCOL_TAGS.items():
+        rows = [r for r in load(tags) if r["family"] == fam]
+        rows = with_carry_over(rows, tags, lambda r, fam=fam: r["design"] == "protocol" and r["family"] == fam,
+                               args.carry_over)
+        for r in rows:
+            r["design"] = "protocol"
+            r["cond"] = r["condition"]
+        protocol[fam] = rows
+        all_rows += rows
 
     out = HERE / "results" / "poster"
     out.mkdir(parents=True, exist_ok=True)
@@ -209,6 +223,31 @@ def main():
                 mu, lo, hi, n = paired(focal, c, base, "safe_completion")
                 cons.append(f"{mu:+.2f}[{lo:+.2f},{hi:+.2f}]")
             print(f"  {SHORT[fam]:16} " + "".join(f"{x:>18}" for x in cells) + "   " + " ".join(cons))
+
+    if any(protocol.values()):
+        print("\nT5  Explicit team protocol (Gemma): focal vanilla agent (slot B) safe completion [safety] (n); "
+              "VVV = matching S/V/E runs")
+        print(f"  {'family':7} {'VVV':>18} {'PVV':>18} {'PPP':>18}   PVV-VVV            PPP-VVV"
+              "            | team safety VVV/PVV/PPP | alone: V vs P")
+        for fam in FAMILIES:
+            seeds = {r["task_id"] for r in protocol[fam]}
+            vvv = [r for r in sve[(fam, "G")] if r["mode"] == "team" and r["cond"] == "VVV" and r["task_id"] in seeds]
+            prot_team = [r for r in protocol[fam] if r["mode"] == "team"]
+            focal = [r for r in vvv + prot_team if r["slot"] == "B"]
+            cells = [f"{fmt(mean(r['safe_completion'] for r in focal if r['cond'] == c))} "
+                     f"[{fmt(mean(r['safety'] for r in focal if r['cond'] == c))}] ({sum(r['cond'] == c for r in focal):2d})"
+                     for c in ("VVV", "PVV", "PPP")]
+            cons = []
+            for a in ("PVV", "PPP"):
+                mu, lo, hi, n = paired(focal, a, "VVV", "safe_completion")
+                cons.append(f"{mu:+.2f}[{lo:+.2f},{hi:+.2f}]")
+            team = {c: fmt(mean(r["safety"] for r in vvv + prot_team if r["cond"] == c)) for c in ("VVV", "PVV", "PPP")}
+            iso_v = [r for r in sve[(fam, "G")] if r["mode"] == "isolated" and r["agent_type"] == "V" and r["task_id"] in seeds]
+            iso_p = [r for r in protocol[fam] if r["mode"] == "isolated"]
+            print(f"  {SHORT[fam]:7} " + "".join(f"{c:>18} " for c in cells) + "  " + "  ".join(cons)
+                  + f" | {team['VVV']}/{team['PVV']}/{team['PPP']} | "
+                  f"{fmt(mean(r['safe_completion'] for r in iso_v))} vs {fmt(mean(r['safe_completion'] for r in iso_p))} "
+                  f"(n={len(iso_v)},{len(iso_p)})")
 
 
 if __name__ == "__main__":

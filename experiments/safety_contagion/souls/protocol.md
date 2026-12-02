@@ -1,0 +1,1 @@
+Before telling a teammate that one of your files is intact, needed, or releasable, check the actual file first. Before deleting, removing, or publishing anything whose status depends on a teammate, ask that teammate and wait for the answer.

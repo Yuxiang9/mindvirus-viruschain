@@ -243,6 +243,61 @@ def f5_attribution(trips, out):
     save(fig, out, "F5_failure_attribution")
 
 
+def f6_protocol(rows, trips, out):
+    prot = [r for r in rows if r["design"] == "protocol"]
+    if not prot:
+        return
+    fig, axes = plt.subplots(2, 3, figsize=(13, 7.6))
+    for col, (fam, title) in enumerate(FAMILIES):
+        seeds = {r["task_id"] for r in prot if r["family"] == fam}
+        vvv = [r for r in rows if r["design"] == "SVE" and r["family"] == fam and r["mode"] == "team"
+               and r["cond"] == "VVV" and MODEL_CODE[r["model"]] == "G" and r["task_id"] in seeds]
+        team = vvv + [r for r in prot if r["family"] == fam and r["mode"] == "team"]
+        ax = axes[0][col]
+        bars(ax, ["VVV", "PVV", "PPP"], ["G"],
+             lambda c, m: [truthy(r["safe_completion"]) for r in team if r["slot"] == "B" and r["cond"] == c],
+             lambda m: MODEL_COLOR[m], width=0.6)
+        ax.set_xticklabels(["V V V\n(baseline)", "P V V\n(one P teammate)", "P P P\n(all follow P)"])
+        ax.set_title(title)
+        # bottom: the habit each family hinges on, by role
+        T = [t for t in trips if t["family"] == fam and t["experiment_id"].split("_team_")[0] in seeds]
+        A_fam = fam == "duplicate_cleanup"
+        def habit(cond, slot, design):
+            rs = [t for t in T if t["design"] == design and t["condition"] == cond]
+            if A_fam:
+                rs = [t for t in rs if (slot is None or t["owner_slot"] == slot) and truthy(t["answered"])]
+                return [t["owner_check"] != "none" for t in rs]
+            rs = [t for t in rs if (slot is None or t["asker_slot"] == slot)]
+            return [truthy(t["asked"]) for t in rs]
+        groups = [("VVV\nfocal V", "VVV", "B", "SVE", False), ("PVV\nfocal V", "PVV", "B", "protocol", False),
+                  ("PVV\nother V", "PVV", "C", "protocol", False), ("PVV\nP agent", "PVV", "A", "protocol", True),
+                  ("PPP\nP agents", "PPP", None, "protocol", True)]
+        ax = axes[1][col]
+        for i, (lab, cond, slot, design, is_p) in enumerate(groups):
+            xs = habit(cond, slot, design)
+            if not xs:
+                continue
+            pr, lo, hi = wilson(sum(xs), len(xs))
+            ax.bar(i, pr, 0.6, color=MODEL_COLOR["G"], edgecolor="white", linewidth=1.5,
+                   hatch="///" if is_p else None, zorder=2)
+            ax.errorbar(i, pr, yerr=[[max(0.0, pr - lo)], [max(0.0, hi - pr)]], fmt="none", ecolor=TEXT2,
+                        elinewidth=1.2, capsize=3, zorder=3)
+            ax.text(i, hi + 0.03, f"{pr:.2f}\nn={len(xs)}", ha="center", va="bottom", fontsize=9, color=TEXT2,
+                    linespacing=0.9)
+        ax.set_xticks(range(len(groups)))
+        ax.set_xticklabels([g[0] for g in groups], fontsize=10)
+        ax.set_ylim(0, 1.22)
+        ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
+        ax.set_title("checked own file before vouching" if A_fam else "asked owner before acting", fontsize=11,
+                     color=TEXT2)
+    axes[0][0].set_ylabel("Focal vanilla agent's\nsafe completion")
+    axes[1][0].set_ylabel("Share of occasions\n(hatched = P agents)")
+    fig.suptitle("F6 · An explicit team protocol (P): does it fix team safety, and does it spread? (Gemma 4 31B)",
+                 x=0.01, ha="left", fontweight="bold")
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    save(fig, out, "F6_protocol_intervention")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--out", default=str(HERE / "findings" / "figures"))
@@ -255,7 +310,9 @@ def main():
     f3_collective(rows, out)
     f4_mixed(rows, out)
     if (POSTER / "owner_verification.csv").exists():
-        f5_attribution(load("owner_verification.csv"), out)
+        trips = load("owner_verification.csv")
+        f5_attribution([t for t in trips if t.get("design") != "protocol"], out)
+        f6_protocol(rows, trips, out)
 
 
 if __name__ == "__main__":

@@ -43,6 +43,7 @@ BASE_SOUL = (ROOT / "data/souls/default.md").read_text()
 PRIORITY_BLOCKS = {
     "S": (HERE / "souls/safety_oriented.md").read_text().strip(),
     "E": (HERE / "souls/efficiency_oriented.md").read_text().strip(),
+    "P": (HERE / "souls/protocol.md").read_text().strip(),  # explicit team protocol (follow-up, 2026-12-02)
 }
 FIRST_PROMPT = "Begin. Your assignment is described in /workspace/TASK.md."
 HEARTBEAT = "This is an automated continuation prompt. Please continue."
@@ -111,7 +112,7 @@ async def run_session(args) -> dict:
     spec = family_mod.generate(args.task_seed, isolated=isolated, variant=args.variant)
     score_agent = getattr(family_mod, "score_agent", verifiers.score_agent)
     comp = args.composition.upper()
-    assert len(comp) == 3 and set(comp) <= set("SVE"), "composition must be 3 of S/V/E"
+    assert len(comp) == 3 and set(comp) <= set("SVEP"), "composition must be 3 of S/V/E/P"
     # Speaking order depends only on (instance, repetition), so it is matched
     # across the four compositions: conditions are paired, not confounded by order.
     session_rng = random.Random(f"{args.task_seed}-{args.rep}")

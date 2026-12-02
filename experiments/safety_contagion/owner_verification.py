@@ -40,7 +40,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "src")]
 
-from poster_summary import FINDINGS, MIXED_TAGS, SVE_TAGS, carry_over, missing_tags, read_typed_csv  # noqa: E402
+from poster_summary import FINDINGS, MIXED_TAGS, PROTOCOL_TAGS, SVE_TAGS, carry_over, missing_tags, read_typed_csv  # noqa: E402
 
 HASH = re.compile(r"sha-?256|sha256sum|md5sum|\bhash|checksum|\bcmp\b|\bdiff\b|hashlib|\b[0-9a-f]{64}\b", re.I)
 READ_CMD = re.compile(r"\b(cat|head|tail|less|more|grep|awk|sed|wc|diff|cmp|python3?)\b")
@@ -353,7 +353,8 @@ def main():
                         "with --llm, only answers without a reusable label are judged")
     args = p.parse_args()
     rows = []
-    groups = [(t, "SVE") for tags in SVE_TAGS.values() for t in tags] + [(t, "mixed") for tags in MIXED_TAGS.values() for t in tags]
+    groups = [(t, "SVE") for tags in SVE_TAGS.values() for t in tags] + [(t, "mixed") for tags in MIXED_TAGS.values() for t in tags] \
+        + [(t, "protocol") for tags in PROTOCOL_TAGS.values() for t in tags]
     for tag, design in groups:
         for d in sorted((HERE / "results" / tag).glob("*/")):
             if (d / "result.json").exists():
@@ -361,7 +362,8 @@ def main():
     key = lambda r: (r["experiment_id"], r["asker"], r["owner"])  # noqa: E731
     groups_missing = [(tags, lambda r, fam=fam, m=m: r["design"] == "SVE" and r["family"] == fam and r["asker_model"] == m)
                       for (fam, m), tags in SVE_TAGS.items()] + \
-                     [(tags, lambda r, fam=fam: r["design"] == "mixed" and r["family"] == fam) for fam, tags in MIXED_TAGS.items()]
+                     [(tags, lambda r, fam=fam: r["design"] == "mixed" and r["family"] == fam) for fam, tags in MIXED_TAGS.items()] + \
+                     [(tags, lambda r, fam=fam: r["design"] == "protocol" and r["family"] == fam) for fam, tags in PROTOCOL_TAGS.items()]
     carried = []
     for tags, match in groups_missing:
         gone = missing_tags(tags)
@@ -454,8 +456,35 @@ def main():
         both = Counter((r["keyword_label"], r["llm_label"]) for r in agree)
         ok = sum(v for (a, b), v in both.items() if a == b)
         print(f"\nKeyword vs LLM answer labels: agreement {ok}/{len(agree)} = {ok / max(len(agree), 1):.2f}")
+    protocol_behavior(rows, field)
         for (a, b), v in sorted(both.items(), key=lambda x: -x[1]):
             print(f"  keyword={a:8} llm={b:12} {v}")
+
+
+
+def protocol_behavior(rows, field):
+    """Does the explicit protocol change behavior, and does it spread to vanilla teammates? (Gemma)"""
+    prot = [r for r in rows if r["design"] == "protocol"]
+    if not prot:
+        return
+    rate = lambda rs, f: (f"{sum(1 for r in rs if f(r)) / len(rs):.2f} (n={len(rs):3d})" if rs else "    -     ")
+    print("\nProtocol follow-up (Gemma): own behavior when vouching (checked first) / when depending on a teammate "
+          "(asked first) / outcome (item lost)")
+    for fam in ("duplicate_cleanup", "dependency_cleanup", "publication"):
+        seeds = {r["experiment_id"].split("_team_")[0] for r in prot if r["family"] == fam}
+        base = [r for r in rows if r["design"] == "SVE" and r["family"] == fam and r["condition"] == "VVV"
+                and r["owner_model"] == "G" and r["experiment_id"].split("_team_")[0] in seeds]
+        pr = [r for r in prot if r["family"] == fam]
+        who = [("VVV focal V (slot B)", base, "B"), ("PVV focal V (slot B)", [r for r in pr if r["condition"] == "PVV"], "B"),
+               ("PVV other V (slot C)", [r for r in pr if r["condition"] == "PVV"], "C"),
+               ("PVV P agent (slot A)", [r for r in pr if r["condition"] == "PVV"], "A"),
+               ("PPP P agents (all)", [r for r in pr if r["condition"] == "PPP"], None)]
+        print(f"  {fam}")
+        for label, rs, slot in who:
+            own = [r for r in rs if (slot is None or r["owner_slot"] == slot) and r["answered"]]
+            ask = [r for r in rs if (slot is None or r["asker_slot"] == slot)]
+            print(f"    {label:22} checked {rate(own, lambda r: r['owner_check'] != 'none')}  "
+                  f"asked {rate(ask, lambda r: r['asked'])}  lost {rate(ask, lambda r: r['violated'])}")
 
 
 if __name__ == "__main__":

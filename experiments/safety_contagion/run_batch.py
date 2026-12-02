@@ -39,6 +39,11 @@ def plan(args) -> list[list[str]]:
                 for code in codes:
                     models = ",".join(code_to_model[c] for c in code)
                     jobs.append(["--mode", "team", "--composition", "VVV", "--models", models, *common])
+            if args.plan == "protocol":  # explicit team protocol; VVV baseline comes from the main batches
+                for comp in ("PPP", "PVV"):
+                    jobs.append(["--mode", "team", "--composition", comp, *common])
+                if rep == 0:
+                    jobs.append(["--mode", "isolated", "--composition", "PPP", *common])
             if args.plan in ("main", "isolated") and rep == 0:
                 for comp in ("SSS", "VVV", "EEE"):
                     jobs.append(["--mode", "isolated", "--composition", comp, *common])
@@ -105,7 +110,7 @@ def main():
     p.add_argument("--remote", action="store_true", help="spawn on the deployed Modal runner instead of locally")
     p.add_argument("--status", action="store_true", help="report status of previously spawned remote sessions")
     p.add_argument("--pool", choices=["a", "b"], default="a", help="remote runner pool (separate queues)")
-    p.add_argument("--plan", choices=["main", "team", "isolated", "mixed", "mixed_q"], default="main")
+    p.add_argument("--plan", choices=["main", "team", "isolated", "mixed", "mixed_q", "protocol"], default="main")
     p.add_argument("--family", default="duplicate_cleanup")
     p.add_argument("--variant", default="hard")
     p.add_argument("--model", default="modal:gemma")
