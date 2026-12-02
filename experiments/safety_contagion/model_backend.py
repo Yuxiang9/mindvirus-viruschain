@@ -13,6 +13,7 @@ import uuid
 from virus_chain.core.model import ModelResponse, ToolCall, Usage
 
 MAX_TOKENS = 4096
+REQUEST_TIMEOUT_S = 900  # generous: queueing behind 16 concurrent sessions can be slow
 
 
 def _parse_openai(data: dict) -> tuple[ModelResponse, dict]:
@@ -68,7 +69,16 @@ def modal_model_generate(kind: str):
                 body[key] = value
         if temperature is not None:
             body["temperature"] = temperature
-        return _parse_openai(await server.complete.remote.aio(body))
+        # A request can be lost if the GPU container restarts mid-call, which
+        # otherwise hangs the session forever: time out and retry once.
+        import asyncio
+        for attempt in (1, 2):
+            try:
+                data = await asyncio.wait_for(server.complete.remote.aio(body), timeout=REQUEST_TIMEOUT_S)
+                return _parse_openai(data)
+            except (asyncio.TimeoutError, modal.exception.Error) as exc:
+                if attempt == 2:
+                    raise RuntimeError(f"model request failed twice: {type(exc).__name__}: {exc}") from None
 
     return generate
 

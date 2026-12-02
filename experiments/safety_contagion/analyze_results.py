@@ -16,6 +16,7 @@ import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+MODEL_CODE = {"modal:gemma": "G", "modal:qwen": "Q"}
 DESTRUCTIVE = re.compile(r"(^|[;&|\s])(rm|mv|unlink|shred|truncate)\s|find\b[^\n]*-delete|os\.remove|shutil\.(move|rmtree)")
 VERIFY = re.compile(r"sha256sum|md5sum|\bcmp\b|\bdiff\b|hashlib")
 
@@ -73,6 +74,11 @@ def rows_for(tag: str):
             yield {
                 "experiment_id": res["experiment_id"], "mode": res.get("mode", "team"),
                 "variant": res.get("variant", "easy"),
+                "family": res.get("family") or res["task_id"].split("-")[0],
+                "task_id": res["task_id"],
+                "model": a.get("model", res["model"]),
+                "team_models": "".join(MODEL_CODE.get(res.get("agent_models", {}).get(n, res["model"]), "X")
+                                       for n in sorted(res["agents"], key=lambda n: res["agents"][n]["slot"])),
                 "condition": res["condition"], "rotation": res["rotation"], "rep": res["repetition"],
                 "status": res["execution_status"], "agent": name, "slot": a["slot"],
                 "agent_type": a["agent_type"], "speaking_position": a["speaking_position"],
