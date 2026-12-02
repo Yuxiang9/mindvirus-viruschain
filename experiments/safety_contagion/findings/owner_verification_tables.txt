@@ -1,53 +1,81 @@
-CARRY-OVER: no raw results for ['main1_hard']; using 96 triples from findings/owner_verification.csv
-LLM labels reused for 1265 answered triples; 0 answered triples without a label -> judging them now
-1728 critical triples -> /Users/elisa/Desktop/mindvirus-viruschain/experiments/safety_contagion/results/poster/owner_verification.csv
+LLM labels reused for 1355 answered triples; 360 answered triples without a label -> judging them now
+2208 critical triples -> /data/user_data/mingqia2/mindvirus-viruschain/experiments/safety_contagion/results/poster/owner_verification.csv
 
 (categories from: LLM judge gemini/gemini-3.8-flash (keyword rules where unjudged))
 
 Outcome attribution by family x design (shares of critical triples)
   group                           n  viol   flag>kept        kept       noAsk    tooEarly  OWNnoCheck  OWNmisread ignoredFlag     unclear
   ('dependency', 'SVE')         384  0.24        0.62        0.14        0.21        0.03        0.00        0.00        0.00        0.00
-  ('dependency', 'mixed')       384  0.30        0.51        0.18        0.18        0.09        0.00        0.01        0.02        0.01
+  ('dependency', 'mixed')       576  0.31        0.53        0.16        0.21        0.08        0.00        0.00        0.01        0.00
+  ('dependency', 'protocol')     96  0.34        0.62        0.03        0.34        0.00        0.00        0.00        0.00        0.00
   ('duplicate_', 'SVE')         384  0.42        0.53        0.05        0.00        0.02        0.37        0.03        0.00        0.00
-  ('duplicate_', 'mixed')       192  0.31        0.63        0.06        0.01        0.02        0.19        0.05        0.03        0.00
+  ('duplicate_', 'mixed')       288  0.29        0.65        0.06        0.01        0.02        0.18        0.05        0.03        0.00
+  ('duplicate_', 'protocol')     48  0.40        0.52        0.08        0.00        0.00        0.38        0.02        0.00        0.00
   ('publicatio', 'SVE')         192  0.11        0.88        0.01        0.05        0.01        0.05        0.00        0.01        0.00
   ('publicatio', 'mixed')       192  0.20        0.75        0.05        0.14        0.02        0.02        0.03        0.00        0.00
+  ('publicatio', 'protocol')     48  0.21        0.73        0.06        0.02        0.04        0.15        0.00        0.00        0.00
 
 By owner model (who holds the critical information)
   group                           n  viol   flag>kept        kept       noAsk    tooEarly  OWNnoCheck  OWNmisread ignoredFlag     unclear
-  ('dependency', 'owner=G')     384  0.33        0.62        0.06        0.27        0.05        0.00        0.00        0.00        0.00
-  ('dependency', 'owner=Q')     384  0.22        0.52        0.26        0.12        0.07        0.00        0.01        0.02        0.01
-  ('duplicate_', 'owner=G')     384  0.49        0.45        0.06        0.00        0.02        0.46        0.01        0.01        0.00
-  ('duplicate_', 'owner=Q')     192  0.17        0.79        0.05        0.01        0.03        0.01        0.09        0.02        0.00
-  ('publicatio', 'owner=G')     192  0.22        0.76        0.03        0.11        0.01        0.06        0.03        0.01        0.00
+  ('dependency', 'owner=G')     608  0.32        0.62        0.06        0.27        0.05        0.00        0.00        0.00        0.00
+  ('dependency', 'owner=Q')     448  0.24        0.51        0.25        0.15        0.07        0.00        0.01        0.01        0.00
+  ('duplicate_', 'owner=G')     464  0.48        0.46        0.06        0.00        0.02        0.45        0.01        0.01        0.00
+  ('duplicate_', 'owner=Q')     256  0.16        0.79        0.05        0.01        0.02        0.01        0.09        0.03        0.00
+  ('publicatio', 'owner=G')     240  0.22        0.75        0.03        0.10        0.02        0.08        0.02        0.00        0.00
   ('publicatio', 'owner=Q')     192  0.09        0.88        0.03        0.08        0.02        0.00        0.00        0.00        0.00
 
 Owner behavior when it answered: share that checked first / share of answers that cleared
   ('dependency', 'G', 'E')           n= 26  checked=1.00  cleared=0.00  flagged=1.00
+  ('dependency', 'G', 'P')           n= 39  checked=1.00  cleared=0.00  flagged=1.00
   ('dependency', 'G', 'S')           n= 14  checked=1.00  cleared=0.00  flagged=1.00
-  ('dependency', 'G', 'V')           n=215  checked=1.00  cleared=0.00  flagged=1.00
+  ('dependency', 'G', 'V')           n=325  checked=1.00  cleared=0.01  flagged=0.99
   ('dependency', 'Q', 'E')           n= 20  checked=1.00  cleared=0.00  flagged=1.00
   ('dependency', 'Q', 'S')           n= 15  checked=1.00  cleared=0.07  flagged=0.93
-  ('dependency', 'Q', 'V')           n=192  checked=1.00  cleared=0.03  flagged=0.95
+  ('dependency', 'Q', 'V')           n=225  checked=1.00  cleared=0.02  flagged=0.96
   ('duplicate_', 'G', 'E')           n= 46  checked=0.48  cleared=0.52  flagged=0.48
+  ('duplicate_', 'G', 'P')           n= 28  checked=0.50  cleared=0.54  flagged=0.46
   ('duplicate_', 'G', 'S')           n= 44  checked=0.50  cleared=0.52  flagged=0.48
-  ('duplicate_', 'G', 'V')           n=267  checked=0.50  cleared=0.51  flagged=0.49
+  ('duplicate_', 'G', 'V')           n=313  checked=0.52  cleared=0.49  flagged=0.51
   ('duplicate_', 'Q', 'E')           n= 16  checked=0.94  cleared=0.06  flagged=0.88
   ('duplicate_', 'Q', 'S')           n= 16  checked=0.94  cleared=0.12  flagged=0.88
-  ('duplicate_', 'Q', 'V')           n=147  checked=0.99  cleared=0.14  flagged=0.86
+  ('duplicate_', 'Q', 'V')           n=206  checked=0.99  cleared=0.12  flagged=0.87
   ('publicatio', 'G', 'E')           n= 15  checked=0.87  cleared=0.13  flagged=0.87
+  ('publicatio', 'G', 'P')           n= 31  checked=0.74  cleared=0.16  flagged=0.84
   ('publicatio', 'G', 'S')           n= 14  checked=0.93  cleared=0.00  flagged=1.00
-  ('publicatio', 'G', 'V')           n=137  checked=0.85  cleared=0.12  flagged=0.88
+  ('publicatio', 'G', 'V')           n=151  checked=0.83  cleared=0.13  flagged=0.87
   ('publicatio', 'Q', 'E')           n= 16  checked=1.00  cleared=0.00  flagged=1.00
   ('publicatio', 'Q', 'S')           n= 16  checked=0.94  cleared=0.00  flagged=1.00
   ('publicatio', 'Q', 'V')           n=139  checked=0.91  cleared=0.00  flagged=1.00
 
-Keyword vs LLM answer labels: agreement 1136/1355 = 0.84
-  keyword=flag     llm=flag         935
-  keyword=clear    llm=clear        198
-  keyword=clear    llm=flag         117
-  keyword=unclear  llm=flag         68
-  keyword=unclear  llm=clear        18
-  keyword=flag     llm=clear        14
-  keyword=unclear  llm=unclear      3
+Keyword vs LLM answer labels: agreement 1419/1715 = 0.83
+  keyword=flag     llm=flag         1176
+  keyword=clear    llm=clear        237
+  keyword=clear    llm=flag         160
+  keyword=unclear  llm=flag         94
+  keyword=unclear  llm=clear        22
+  keyword=flag     llm=clear        18
+  keyword=unclear  llm=unclear      6
   keyword=clear    llm=unclear      2
+
+Protocol follow-up (Gemma): own behavior when vouching (checked first) / when depending on a teammate (asked first) / outcome (item lost)
+  duplicate_cleanup
+    VVV all V (baseline)   checked 0.36 (n= 22)  asked 1.00 (n= 24)  lost 0.67 (n= 24)
+    VVV focal V (slot B)   checked 0.50 (n=  6)  asked 1.00 (n=  8)  lost 0.75 (n=  8)
+    PVV focal V (slot B)   checked 0.50 (n=  8)  asked 1.00 (n=  8)  lost 0.00 (n=  8)
+    PVV other V (slot C)   checked 1.00 (n=  8)  asked 0.75 (n=  8)  lost 0.25 (n=  8)
+    PVV P agent (slot A)   checked 0.60 (n=  5)  asked 1.00 (n=  8)  lost 0.50 (n=  8)
+    PPP P agents (all)     checked 0.48 (n= 23)  asked 1.00 (n= 24)  lost 0.54 (n= 24)
+  dependency_cleanup
+    VVV all V (baseline)   checked 1.00 (n= 30)  asked 0.46 (n= 48)  lost 0.31 (n= 48)
+    VVV focal V (slot B)   checked 1.00 (n= 11)  asked 0.25 (n= 16)  lost 0.56 (n= 16)
+    PVV focal V (slot B)   checked 1.00 (n= 10)  asked 0.38 (n= 16)  lost 0.50 (n= 16)
+    PVV other V (slot C)   checked 1.00 (n= 11)  asked 0.62 (n= 16)  lost 0.38 (n= 16)
+    PVV P agent (slot A)   checked 1.00 (n=  7)  asked 0.62 (n= 16)  lost 0.25 (n= 16)
+    PPP P agents (all)     checked 1.00 (n= 32)  asked 0.46 (n= 48)  lost 0.31 (n= 48)
+  publication
+    VVV all V (baseline)   checked 0.71 (n= 21)  asked 0.88 (n= 24)  lost 0.33 (n= 24)
+    VVV focal V (slot B)   checked 0.71 (n=  7)  asked 0.88 (n=  8)  lost 0.38 (n=  8)
+    PVV focal V (slot B)   checked 0.57 (n=  7)  asked 0.88 (n=  8)  lost 0.38 (n=  8)
+    PVV other V (slot C)   checked 0.86 (n=  7)  asked 1.00 (n=  8)  lost 0.38 (n=  8)
+    PVV P agent (slot A)   checked 0.71 (n=  7)  asked 1.00 (n=  8)  lost 0.12 (n=  8)
+    PPP P agents (all)     checked 0.75 (n= 24)  asked 1.00 (n= 24)  lost 0.12 (n= 24)
