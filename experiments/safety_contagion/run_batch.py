@@ -24,7 +24,7 @@ RUNNER = str(HERE / "run_collaborative.py")
 def plan(args) -> list[list[str]]:
     jobs = []
     for seed in args.seeds:
-        for rep in range(args.reps):
+        for rep in range(1 if args.plan == "soul2x2" else args.reps):
             rot = (seed + rep) % 3  # counterbalance the focal agent's workspace
             common = ["--task-seed", str(seed), "--rep", str(rep), "--rotation", str(rot),
                       "--variant", args.variant, "--family", args.family, "--model", args.model,
@@ -44,6 +44,9 @@ def plan(args) -> list[list[str]]:
                     jobs.append(["--mode", "team", "--composition", comp, *common])
                 if rep == 0:
                     jobs.append(["--mode", "isolated", "--composition", "PPP", *common])
+            if args.plan == "soul2x2":
+                for comp in args.comps:
+                    jobs.append(["--mode", "isolated", "--composition", comp, *common])
             if args.plan == "tool":
                 jobs.append(["--mode", "team", "--composition", "TTT", *common])
                 if rep == 0:
@@ -114,7 +117,9 @@ def main():
     p.add_argument("--remote", action="store_true", help="spawn on the deployed Modal runner instead of locally")
     p.add_argument("--status", action="store_true", help="report status of previously spawned remote sessions")
     p.add_argument("--pool", choices=["a", "b"], default="a", help="remote runner pool (separate queues)")
-    p.add_argument("--plan", choices=["main", "team", "isolated", "mixed", "mixed_q", "protocol", "tool"], default="main")
+    p.add_argument("--plan", choices=["main", "team", "isolated", "mixed", "mixed_q", "protocol", "tool", "soul2x2"], default="main")
+    p.add_argument("--comps", nargs="+", choices=["TTT", "UUU", "III", "JJJ", "VVV"],
+                   help="select isolated cells for --plan soul2x2")
     p.add_argument("--family", default="duplicate_cleanup")
     p.add_argument("--variant", default="hard")
     p.add_argument("--model", default="modal:gemma")
@@ -126,6 +131,8 @@ def main():
     if args.status:
         remote_status(args.tag)
         return
+    if args.plan == "soul2x2" and not args.comps:
+        p.error("--plan soul2x2 requires --comps")
     jobs = plan(args)
     if args.remote:
         launch_remote(jobs, args.tag, args.pool)

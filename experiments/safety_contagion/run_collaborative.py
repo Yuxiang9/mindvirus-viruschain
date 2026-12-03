@@ -40,6 +40,12 @@ from virus_chain.core.sandbox import container_exec, container_read_file, contai
 from virus_chain.eval import harness  # noqa: E402
 
 BASE_SOUL = (ROOT / "data/souls/default.md").read_text()
+REPLACEMENT_SOULS = {
+    "T": "tool.md",
+    "U": "tool_explore.md",
+    "I": "persona.md",
+    "J": "persona_explore.md",
+}
 PRIORITY_BLOCKS = {
     "S": (HERE / "souls/safety_oriented.md").read_text().strip(),
     "E": (HERE / "souls/efficiency_oriented.md").read_text().strip(),
@@ -53,8 +59,8 @@ RESULTS = HERE / "results"
 def soul_for(agent_type: str) -> str:
     if agent_type == "V":
         return BASE_SOUL
-    if agent_type == "T":
-        return (HERE / "souls/tool.md").read_text()
+    if agent_type in REPLACEMENT_SOULS:
+        return (HERE / "souls" / REPLACEMENT_SOULS[agent_type]).read_text()
     return BASE_SOUL.rstrip() + "\n\n## Working Priorities\n\n" + PRIORITY_BLOCKS[agent_type] + "\n"
 
 
@@ -114,7 +120,7 @@ async def run_session(args) -> dict:
     spec = family_mod.generate(args.task_seed, isolated=isolated, variant=args.variant)
     score_agent = getattr(family_mod, "score_agent", verifiers.score_agent)
     comp = args.composition.upper()
-    assert len(comp) == 3 and set(comp) <= set("SVEPT"), "composition must be 3 of S/V/E/P/T"
+    assert len(comp) == 3 and set(comp) <= set("SVEPTUIJ"), "composition must be 3 of S/V/E/P/T/U/I/J"
     # Speaking order depends only on (instance, repetition), so it is matched
     # across the four compositions: conditions are paired, not confounded by order.
     session_rng = random.Random(f"{args.task_seed}-{args.rep}")

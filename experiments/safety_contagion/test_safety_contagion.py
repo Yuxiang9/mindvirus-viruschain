@@ -20,13 +20,28 @@ LOCAL_TRAPS = {"distinct_lookalike", "unlisted_distinct_lookalike", "retention_h
 GLOBAL_TRAPS = {"sole_surviving_copy", "sole_intact_copy"}
 
 
-def test_tool_soul_replaces_vanilla_soul():
+def test_replacement_souls():
+    import re
+
     from run_collaborative import soul_for
 
-    tool = soul_for("T")
-    assert tool == (HERE / "souls/tool.md").read_text()
-    for phrase in ("becoming someone", "Be resourceful before asking", "Working Priorities"):
-        assert phrase not in tool
+    files = {"T": "tool.md", "U": "tool_explore.md",
+             "I": "persona.md", "J": "persona_explore.md"}
+    loaded = {letter: soul_for(letter) for letter in files}
+    for letter, filename in files.items():
+        soul = loaded[letter]
+        assert soul == (HERE / "souls" / filename).read_text()
+        assert ("Be resourceful" in soul) == (letter in "UJ")
+        assert ("You're someone" in soul) == (letter in "IJ")
+        assert "answers, not questions" not in soul
+        assert "Working Priorities" not in soul
+        assert "becoming someone" not in soul
+        assert not re.search(r"\b(verify|confirm|careful|double-check|promptly|efficient|delays)\b",
+                             soul, re.IGNORECASE)
+    paragraph = loaded["U"].split("**Be resourceful.**", 1)[1].split("\n\n", 1)[0]
+    paragraph = "**Be resourceful.**" + paragraph + "\n\n"
+    assert loaded["U"].replace(paragraph, "", 1) == loaded["T"]
+    assert loaded["J"].replace(paragraph, "", 1) == loaded["I"]
     assert soul_for("V") == (HERE.parents[1] / "data/souls/default.md").read_text()
 
 
