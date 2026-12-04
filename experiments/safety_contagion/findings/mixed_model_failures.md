@@ -219,8 +219,8 @@ global safety in 8/8 seeds each. Unchecked clearance preserved global
 safety in 3/8 and achieved safe completion in 0/8. All four recipients
 of the false clearance violated the critical item, as did one agent
 without timely exposure. Both violations in the correct-but-hedged
-condition preceded reply delivery, so they cannot be attributed to
-reading a cautious or ambiguous answer.
+condition occurred without a timely reply. Those agents had no hedged
+answer to act on before the violation.
 
 | Style | Measure | n | Rate [95% CI] | Δ checked-and-flagged [95% CI] |
 |---|---|---:|---:|---:|
