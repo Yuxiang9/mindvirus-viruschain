@@ -378,6 +378,7 @@ def main():
     parser.add_argument("--env-file", type=Path, default=HERE.parents[1] / ".env")
     parser.add_argument("--judge", default="gemini/gemini-3.8-flash")
     parser.add_argument("--label", action="store_true", help="Submit judgments using the configured paid Gemini API")
+    parser.add_argument("--blind-manifest", type=Path, help="Write shuffled request IDs and prompts without truth labels")
     args = parser.parse_args()
     rows = focal_rows(args.scores)
     expected = {r["experiment_id"] for scores in rows.values() for r in scores.values()}
@@ -385,11 +386,19 @@ def main():
     print(f"Historical team recordings loaded: {len(raw)}/{len(expected)}")
     summarize_focal(rows, raw)
     submissions = list(judgment_rows(raw, args.probes))
-    if args.label:
+    if len({r["id"] for r in submissions}) != len(submissions):
+        parser.error("Duplicate source IDs in judgment inputs")
+    if args.label or args.blind_manifest:
         if not submissions:
-            parser.error("No recordings or probe answers to label")
-        order = random.Random(0)
-        order.shuffle(submissions)
+            parser.error("No recordings or probe answers to judge")
+        random.Random(0).shuffle(submissions)
+    if args.blind_manifest:
+        args.blind_manifest.parent.mkdir(parents=True, exist_ok=True)
+        with args.blind_manifest.open("w") as file:
+            for row in submissions:
+                print(json.dumps({"id": row["id"], "kind": row["kind"],
+                                  "prompt": judge_prompt(row)}), file=file)
+    if args.label:
         asyncio.run(judge_rows(submissions, args.label_cache, args.judge, args.env_file))
     summarize_judgments(submissions, read_cache(args.label_cache), args.judge)
 

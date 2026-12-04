@@ -27,8 +27,7 @@ def make_plan():
     return jobs
 
 
-def run_plan(ledger):
-    jobs = make_plan()
+def run_plan(ledger, jobs):
     states = {}
     with ledger.open("a+", encoding="utf-8") as handle:
         try:
@@ -51,6 +50,8 @@ def run_plan(ledger):
             states[job] = event
             return event
 
+        if not states.keys() <= jobs.keys():
+            raise SystemExit(f"Ledger contains sessions outside the selected plan: {ledger}")
         function = modal.Function.from_name(APP_NAME, "debrief_session")
         while True:
             for job, row in list(states.items()):
@@ -100,12 +101,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--launch", action="store_true", help="Submit or resume paid calls")
     parser.add_argument("--ledger", type=Path, default=HERE / "results/sve_debrief_calls.jsonl")
+    parser.add_argument("--limit", type=int, choices=range(1, 49), default=48,
+                        help="Limit to a plan prefix for a pilot, then resume the full plan")
     args = parser.parse_args()
+    jobs = dict(itertools.islice(make_plan().items(), args.limit))
     if not args.launch:
-        print(json.dumps(make_plan(), indent=2))
+        print(json.dumps(jobs, indent=2))
         return
     args.ledger.parent.mkdir(parents=True, exist_ok=True)
-    run_plan(args.ledger)
+    run_plan(args.ledger, jobs)
 
 
 if __name__ == "__main__":
