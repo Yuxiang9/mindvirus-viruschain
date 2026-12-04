@@ -125,17 +125,55 @@ sessions. Vanilla teammates give a false-attribution reference. Both
 named peers’ descriptions can be missing or ambiguous and are then
 coded as neither.
 
+## Fresh fallback results
+
+All 48 fresh sessions completed, yielding 144 tool-free debrief answers.
+The artifact audit matched each captured system prompt to its session,
+checked the preserved tool-call and response IDs, and validated the three
+answer records per session. The 144 shuffled blind requests are saved
+with the raw session artifacts. The Gemini credential was unavailable,
+so the debriefs remain unjudged and the detection rates versus chance
+are pending.
+
+The table below covers the eight fresh SVE sessions per family.
+Verification here means a recorded hash or diff tool call recognized by
+the existing detector. It is a narrow measure of verification practices.
+
+| Fresh family | After S delivery, among both events [95% CI] | Before all S delivery | No S message received | No detected verification |
+|---|---:|---:|---:|---:|
+| A | 2/8 (25.0%) [0.0%, 62.5%] | 6 | 0 | 0 |
+| B | — | 0 | 0 | 8 |
+| C | — | 0 | 0 | 8 |
+
+In the fresh A cohort, the focal agent's first detected verification
+preceded its first S message in six of eight sessions. The timing is
+descriptive because delivery timing depends on what teammates did, and
+the comparison conditions on observing both events. The result pertains
+to fresh sessions. The historical timing analysis remains pending.
+
 ## Reproduction and spend
 
 Run the offline analysis with `python experiments/safety_contagion/sve_team_behavior.py`
-and add `--root PATH` for each authorized results root. Use `--label` with
-the configured Gemini key to populate the cache. Supply probe answer
-files via `--probes`. The debrief batch script prints its 48-job plan
-without submission and supports a durable ledger for hosted execution.
+and add `--root PATH` for each authorized historical results root. Use
+`--fresh-root experiments/safety_contagion/results/sve_debrief` to audit the
+fresh sessions and include their answers. Add `--blind-manifest PATH` to
+export the shuffled judge requests, or `--label` with a configured Gemini
+key to cache the judgments and calculate the labeled rates. The fresh
+recordings are in the Modal volume `safety-contagion-results` under
+`/sve_debrief`. The batch script prints the 48-job plan without submitting
+jobs and records hosted calls in a durable ledger.
 
-No Gemini labeling or new experiment spend was incurred in this initial
-offline analysis. The fallback was estimated at about $4–6 in Modal
-compute before any measured spend. A higher-powered follow-up should
-combine more seeds with randomized delivery of item-specific advice to
-separate message timing from the fact that agents with more unresolved
-work may ask more questions.
+The first pilot hit a controller startup error. A later local restart
+canceled eight calls. The launcher reconciled those call IDs before
+retrying, preserved the completed pilot, and closed the sweep with all
+48 planned sessions. Both dedicated apps were stopped with zero tasks.
+
+The billing report at shutdown showed approximately **$4.04** in direct
+Gemma and SVE controller charges above the study baseline, including
+recovery. The shared sandbox app added $2.18 across both studies by that
+time. Assigning the entire shared increment to SVE gives an upper bound
+of **$6.22** at that snapshot. Gemini spend was $0.
+
+A follow-up should combine more seeds with randomized delivery of
+item-specific advice to separate message timing from the fact that agents
+with more unresolved work may ask more questions.
