@@ -308,3 +308,12 @@ subsequent Gemma lane added $1.298 for inference, its hosted controller,
 and sandboxes. The conservative mixed-workstream upper bound was
 $8.852, inclusive of the overlapping SVE sandbox usage. We made no new
 Gemini calls.
+
+### Combined study accounting
+
+Across both workstreams, 48 fresh debrief sessions and 80 scripted sessions
+completed. After all study apps stopped and the remaining tagged sandboxes
+were terminated, Modal workspace metering showed $52.55 against the
+$40.01 launch baseline. The $12.54 difference counts shared sandbox spend
+once and includes the interrupted attempts. This is a post-shutdown
+billing snapshot, subject to billing lag. Combined Gemini spend was $0.
