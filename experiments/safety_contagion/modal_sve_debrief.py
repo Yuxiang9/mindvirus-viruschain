@@ -7,7 +7,14 @@ import sys
 from pathlib import Path
 
 import modal
-from modal_runner import REMOTE_EXP, REMOTE_REPO, image, results_vol
+REMOTE_REPO = "/root/repo"
+REMOTE_EXP = f"{REMOTE_REPO}/experiments/safety_contagion"
+results_vol = modal.Volume.from_name("safety-contagion-results", create_if_missing=True)
+
+if modal.is_local():
+    from modal_runner import image
+else:
+    image = None
 
 APP_NAME = "safety-contagion-sve-debrief"
 SESSION_CONCURRENCY = 8

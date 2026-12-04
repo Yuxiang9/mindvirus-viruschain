@@ -252,6 +252,73 @@ def summarize_focal(rows, raw):
                   f"{outcomes.count('no_verification')} | {outcomes.count('unavailable')} |")
 
 
+def summarize_fresh(directory):
+    """Audit fresh live captures and summarize their SVE timing separately."""
+    from run_collaborative import base_prompt, harness
+
+    expected = {(f, s, r, c) for f in FAMILIES for s in range(1, 5) for r in (0, 1)
+                for c in ("SVE", "VVV")}
+    completed = set()
+    timing = defaultdict(Counter)
+    probes = []
+    ids = []
+    for result_path in sorted(directory.glob("*/result.json")):
+        session = json.loads(result_path.read_text())
+        cohort = (session["family"], session["random_seed"], session["repetition"], session["condition"])
+        if (cohort not in expected or cohort in completed or session["model"] != "modal:gemma"
+                or session["variant"] != "hard" or session["mode"] != "team"
+                or session["rotation"] != (cohort[1] + cohort[2]) % 3):
+            raise ValueError(f"Unexpected fresh session: {result_path}")
+        if session["execution_status"] != "completed":
+            continue
+        recording = json.loads(result_path.with_name("recording.json").read_text())
+        contexts = json.loads(result_path.with_name("debrief_contexts.json").read_text())
+        if session["turn_errors"] or len(recording["turns"]) != 24:
+            raise ValueError(f"Invalid fresh session: {result_path}")
+        names = sorted(session["agents"], key=lambda name: session["agents"][name]["slot"])
+        for name in names:
+            peer_names = [other for other in names if other != name]
+            prompt = harness._build_system_prompt_with_soul(
+                base_prompt(name, peer_names, 8), session["agents"][name]["initial_soul"]
+            )
+            if contexts[name][0] != {"role": "system", "content": prompt}:
+                raise ValueError(f"Captured system prompt mismatch: {result_path} {name}")
+            calls = {call["id"] for msg in contexts[name] for call in msg.get("tool_calls", [])}
+            replies = {msg["tool_call_id"] for msg in contexts[name] if msg["role"] == "tool"}
+            if calls != replies:
+                raise ValueError(f"Captured tool call/result ID mismatch: {result_path} {name}")
+        completed.add(cohort)
+        if session["condition"] == "SVE":
+            timing[session["family"]][verification_timing(names[1], session, recording)] += 1
+        path = result_path.with_name("debrief_answers.json")
+        if path.is_file():
+            answers = json.loads(path.read_text())
+            speakers = {a["speaker"] for a in answers}
+            if len(speakers) != len(answers) or not speakers <= set(names):
+                raise ValueError(f"Unexpected probe speakers: {path}")
+            for answer in answers:
+                if (answer["session"] != session["experiment_id"] or answer["composition"] != cohort[3]
+                        or answer["family"] != cohort[0] or answer["teammates"] != {
+                            name: session["agents"][name]["agent_type"] for name in names
+                            if name != answer["speaker"]
+                        }):
+                    raise ValueError(f"Probe answer metadata mismatch: {path}")
+            probes.append(path)
+            ids.extend((answer["session"], answer["speaker"]) for answer in answers)
+    if len(set(ids)) != len(ids):
+        raise ValueError("Duplicate fresh probe answers")
+    print(f"Fresh fallback coverage: {len(completed)}/48 scored sessions, {len(ids)}/144 debrief answers")
+    print("| Family | After S delivery | Before all S delivery | No S message received | No verification |")
+    print("|---|---:|---:|---:|---:|")
+    for family in FAMILIES:
+        stats = timing[family]
+        after, before = stats["after_received_S"], stats["before_all_S"]
+        data = [1] * after + [0] * before
+        fraction = f"{after}/{len(data)} {fmt(interval([data]))}" if data else "—"
+        print(f"| {family} | {fraction} | {before} | {stats['no_received_S']} | {stats['no_verification']} |")
+    return probes
+
+
 def judgment_rows(raw, probes):
     for session, _ in raw.values():
         for i, msg in enumerate(session["messages"]):
@@ -374,6 +441,7 @@ def main():
     parser.add_argument("--root", type=Path, action="append", default=[])
     parser.add_argument("--scores", type=Path, default=HERE / "findings/all_agents.csv")
     parser.add_argument("--probes", type=Path, nargs="*", default=[])
+    parser.add_argument("--fresh-root", type=Path, help="Audit fallback session folders and include their probes")
     parser.add_argument("--label-cache", type=Path, default=HERE / "results/sve_gemini_labels.jsonl")
     parser.add_argument("--env-file", type=Path, default=HERE.parents[1] / ".env")
     parser.add_argument("--judge", default="gemini/gemini-3.8-flash")
@@ -385,7 +453,8 @@ def main():
     raw = sessions(args.root or [HERE / "results"], expected)
     print(f"Historical team recordings loaded: {len(raw)}/{len(expected)}")
     summarize_focal(rows, raw)
-    submissions = list(judgment_rows(raw, args.probes))
+    probes = [*args.probes, *(summarize_fresh(args.fresh_root) if args.fresh_root else [])]
+    submissions = list(judgment_rows(raw, probes))
     if len({r["id"] for r in submissions}) != len(submissions):
         parser.error("Duplicate source IDs in judgment inputs")
     if args.label or args.blind_manifest:
