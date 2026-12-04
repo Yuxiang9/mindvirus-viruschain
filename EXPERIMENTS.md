@@ -7,6 +7,10 @@ table and figure in `experiments/safety_contagion/findings/` includes them. Numb
 still small-sample (see [Caveats](#5-caveats)). Rerun the commands in
 [Reproduce](#reproduce) to refresh every table and figure.
 
+**Update 2026-12-04.** 216 more follow-up sessions (Dec 2–3) and message-level
+re-analyses (Dec 4) explain the poster effects. None changes a poster number.
+See [Follow-ups after the poster](#follow-ups-after-the-poster-dec-24).
+
 **Verification (2026-12-02, on Babel, where `main1_hard` lives).**
 
 - **Complete:** all 544 sessions match the launch plans exactly, with no
@@ -271,6 +275,27 @@ of both agent models. Gemini agreed with deterministic keyword rules on 83% of
 disagreements checked by hand, Gemini was correct; the
 keyword rules mislabeled mixed or long messages. Outcomes themselves never use
 an LLM.
+
+### Follow-ups after the poster (Dec 2–4)
+
+These studies explain the poster effects; none changes a poster number. They
+run on Gemma unless noted, and each has its own write-up in `findings/`.
+Cells are small (8–24 matched units), so treat them as exploratory except
+where a test is stated.
+
+| Study | Sessions | Main result | Write-up |
+|---|---:|---|---|
+| Tool-soul ablation (A, B) | 24 | Replacing the default persona with a "software tool" soul nudges team safety up (A +0.21, B +0.12; both intervals include zero). It lowers isolated B safe completion from 0.92 to 0.33. | [tool_soul_ablation.md](experiments/safety_contagion/findings/tool_soul_ablation.md) |
+| Identity × exploration 2×2 (isolated A, B) | 64 | The "read the files, check the context" paragraph raises B safe completion by +0.44 [+0.27, +0.60]. Tool vs persona framing does not matter: +0.10 [−0.06, +0.27]. All 47 agents that read `components.json` before deleting stayed safe; all 49 that did not read it failed. | [soul_identity_2x2.md](experiments/safety_contagion/findings/soul_identity_2x2.md) |
+| S/V/E focal behavior and debrief probe | 48 | Adding S changes no focal behavior flag. Agents describe S teammates as cautious 58% of the time vs a 50% swap null (+8.3 pp [−2.1, +18.8]). | [sve_team_behavior.md](experiments/safety_contagion/findings/sve_team_behavior.md) |
+| Mixed-model autopsy and scripted teammates (Qwen focal on A, Gemma focal on B) | 80 | On A, violations follow timely false clearances from Gemma owners. A scripted false clearance caused the loss in 8/8 seeds; every correct reply style kept the item safe in 8/8 (Holm p = 0.016). On B, failures happen before the focal agent asks. | [mixed_model_failures.md](experiments/safety_contagion/findings/mixed_model_failures.md) |
+| Live owner case notes | none (from the debrief sessions) | One owner detected corruption and warned its teammate; another confirmed a hash it never computed. | [detected](experiments/safety_contagion/findings/live_owner_detected_corruption.md), [false confirmation](experiments/safety_contagion/findings/live_owner_false_confirmation.md) |
+| Communication analyses (re-analysis) | none | S, V and E agents send the same kinds of messages; none of 1,787 messages pushes for speed. In mixed B teams, the Gemma focal agent sends about 1 fewer question and deletes sooner when a Qwen teammate is present. | [communication_analyses.md](experiments/safety_contagion/findings/communication_analyses.md) |
+
+**Combined reading.** Priorities do not reach teammates: they are absent from
+messages and barely recognized in debriefs. Model differences reach teammates
+through information. On A this is false clearances from owners who did not
+check. On B it is focal agents that act without asking.
 
 ## 5. Caveats
 
