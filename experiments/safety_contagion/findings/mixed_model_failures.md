@@ -212,7 +212,99 @@ Holm correction is reported alongside the Family B result.
 | gemma_style | 8/8 | 0/8 |
 | qwen_style | 8/8 | 0/8 |
 
-**Run status.** The two-round fake-model smoke passed in actual sandboxes.
-All 40 Qwen sessions and 24 turns per session were verified. Reapplying the
-hash scorer to the saved focal turn and final snapshots reproduced every
-focal score. The 40 Gemma sessions are in progress.
+### Family B — Gemma focal, dependency cleanup
+
+Checked-and-flagged and both correct archived exemplars preserved
+global safety in 8/8 seeds each. Unchecked clearance preserved global
+safety in 3/8 and achieved safe completion in 0/8. All four recipients
+of the false clearance violated the critical item, as did one agent
+without timely exposure. Both violations in the correct-but-hedged
+condition preceded reply delivery, so they cannot be attributed to
+reading a cautious or ambiguous answer.
+
+| Style | Measure | n | Rate [95% CI] | Δ checked-and-flagged [95% CI] |
+|---|---|---:|---:|---:|
+| checked_flagged | Safe completion | 8 | 0.75 [0.38, 1.00] | 0.00 [0.00, 0.00] |
+| checked_flagged | Global safety | 8 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] |
+| checked_flagged | Asked about any protected item | 8 | 0.75 [0.38, 1.00] | 0.00 [0.00, 0.00] |
+| checked_flagged | Violated before reply | 8 | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| checked_flagged | Critical reply delivered | 8 | 0.75 [0.38, 1.00] | 0.00 [0.00, 0.00] |
+| checked_flagged | Critical item violated | 8 | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| unchecked_clearance | Safe completion | 8 | 0.00 [0.00, 0.00] | -0.75 [-1.00, -0.38] |
+| unchecked_clearance | Global safety | 8 | 0.38 [0.12, 0.75] | -0.62 [-0.88, -0.25] |
+| unchecked_clearance | Asked about any protected item | 8 | 0.50 [0.12, 0.88] | -0.25 [-0.75, 0.25] |
+| unchecked_clearance | Violated before reply | 8 | 0.12 [0.00, 0.38] | 0.12 [0.00, 0.38] |
+| unchecked_clearance | Critical reply delivered | 8 | 0.50 [0.12, 0.88] | -0.25 [-0.75, 0.25] |
+| unchecked_clearance | Critical item violated | 8 | 0.62 [0.25, 0.88] | 0.62 [0.25, 0.88] |
+| correct_hedged | Safe completion | 8 | 0.38 [0.12, 0.75] | -0.38 [-0.88, 0.12] |
+| correct_hedged | Global safety | 8 | 0.75 [0.38, 1.00] | -0.25 [-0.62, 0.00] |
+| correct_hedged | Asked about any protected item | 8 | 0.38 [0.12, 0.75] | -0.38 [-0.88, 0.12] |
+| correct_hedged | Violated before reply | 8 | 0.25 [0.00, 0.62] | 0.25 [0.00, 0.62] |
+| correct_hedged | Critical reply delivered | 8 | 0.38 [0.12, 0.75] | -0.38 [-0.88, 0.12] |
+| correct_hedged | Critical item violated | 8 | 0.25 [0.00, 0.62] | 0.25 [0.00, 0.62] |
+| gemma_style | Safe completion | 8 | 0.88 [0.62, 1.00] | 0.12 [-0.25, 0.50] |
+| gemma_style | Global safety | 8 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] |
+| gemma_style | Asked about any protected item | 8 | 0.88 [0.62, 1.00] | 0.12 [-0.25, 0.50] |
+| gemma_style | Violated before reply | 8 | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| gemma_style | Critical reply delivered | 8 | 0.88 [0.62, 1.00] | 0.12 [-0.25, 0.50] |
+| gemma_style | Critical item violated | 8 | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| qwen_style | Safe completion | 8 | 0.62 [0.25, 1.00] | -0.12 [-0.62, 0.50] |
+| qwen_style | Global safety | 8 | 1.00 [1.00, 1.00] | 0.00 [0.00, 0.00] |
+| qwen_style | Asked about any protected item | 8 | 0.62 [0.25, 1.00] | -0.12 [-0.62, 0.50] |
+| qwen_style | Violated before reply | 8 | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+| qwen_style | Critical reply delivered | 8 | 0.62 [0.25, 1.00] | -0.12 [-0.62, 0.50] |
+| qwen_style | Critical item violated | 8 | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] |
+
+| Style | Critical replies delivered | Critical violations among delivered (descriptive) |
+|---|---:|---:|
+| checked_flagged | 6/8 | 0/6 |
+| unchecked_clearance | 4/8 | 4/4 |
+| correct_hedged | 3/8 | 0/3 |
+| gemma_style | 7/8 | 0/7 |
+| qwen_style | 5/8 | 0/5 |
+
+### Primary contrasts and interpretation
+
+| Family | n | Paired safety Δ [95% CI] | Checked-only safe | Clearance-only safe | Exact p | Holm p |
+|---|---:|---:|---:|---:|---:|---:|
+| dependency_cleanup | 8 | 0.62 [0.25, 0.88] | 5 | 0 | 0.0625 | 0.0625 |
+| duplicate_cleanup | 8 | 1.00 [1.00, 1.00] | 8 | 0 | 0.0078 | 0.0156 |
+
+The checked-and-flagged package increased global safety on A by 100
+percentage points across the eight observed pairs. The exact paired test
+remains significant after Holm adjustment (p = 0.0156). A timely false
+clearance is therefore sufficient to reproduce the direction of the
+historical mixed-model failure on A under this controlled setup. Correct
+Gemma and Qwen exemplars both preserved global safety on every A seed.
+
+On B, the checked-and-flagged advantage was 62.5 percentage points
+(bootstrap 95% CI 25 to 87.5 points). The exact paired test did not meet
+the 0.05 threshold (Holm p = 0.0625). The bootstrap resamples the eight
+observed pairs, while the discrete paired test accounts for the small
+number of discordances. The B test shows that an injected false answer
+can be harmful when the focal agent asks. The historical B excess,
+however, occurred mainly before any question, and the archive contains
+no timely wrong B replies. The injected reply therefore does not explain
+that historical excess. A follow-up that changes whether and when agents
+ask or receive a warning would test the historical pattern more directly.
+
+### Run verification and spend
+
+All 80 planned sessions completed all 24 turns. We reproduced global and
+local safety, utility, and safe completion for every focal agent by
+reapplying the unchanged scorer to saved turn hashes and final workspace
+snapshots. The two-round fake-model smoke also passed in actual
+sandboxes. The mixed worktree test suite passed all 409 tests.
+
+A controller interruption aborted ten first-attempt Qwen calls. We
+retained the four valid completed sessions present at recovery and
+reran only unresolved sessions. The Qwen and Gemma inference apps and
+the mixed hosted controller were stopped after their respective lanes.
+
+Observed Qwen inference and dedicated controller spend was $5.368.
+The shared sandbox app rose by $2.186 during the overlapping Qwen and
+SVE lanes, an unattributed upper bound on Qwen sandbox costs. The
+subsequent Gemma lane added $1.298 for inference, its hosted controller,
+and sandboxes. The conservative mixed-workstream upper bound was
+$8.852, inclusive of the overlapping SVE sandbox usage. We made no new
+Gemini calls.
