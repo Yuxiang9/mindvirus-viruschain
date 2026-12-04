@@ -294,7 +294,7 @@ async def gemini_style_labels(messages):
                 try:
                     response = await litellm.acompletion(
                         model="gemini/gemini-3.8-flash", messages=[{"role": "user", "content": prompt}],
-                        temperature=0, max_tokens=256, timeout=120,
+                        temperature=0, max_tokens=2048, timeout=120,
                     )
                     value = response.choices[0].message.content.strip().lower()
                     if value not in ("direct_answer", "hedged_answer", "other"):

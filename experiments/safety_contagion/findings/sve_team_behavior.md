@@ -11,8 +11,8 @@ rotation. The 160 teams cover 24 matched blocks in A and eight each in B
 and C. Hash-based outcomes and behavior flags came from the committed
 per-agent table. [Study design](../../../EXPERIMENTS.md) · [Per-agent scores](all_agents.csv)
 
-The historical recordings and Gemini credentials were unavailable in the
-active environment during the archive check. The accessible Modal volume
+The historical recordings were unavailable in this checkout during the
+archive check. Historical message labeling was completed separately on Babel. The accessible Modal volume
 held the homogeneous-team follow-up, and the original Babel path was absent.
 The analysis found 0 of the 160 historical recordings. This leaves full
 message labeling, labeled examples, ask-before-action timing, and the order
@@ -99,8 +99,8 @@ safety advice, efficiency push, persona attribution, or other. Sender
 type and composition are withheld from the judging prompt. Rates are
 reported by family and sender type, with whole-session bootstrap draws
 for within-team message dependence. The label cache preserves judged
-rows, and the script reports unjudged counts. The archive and credential
-are needed to report rates or representative messages.
+rows, and the script reports unjudged counts. The Babel historical labels
+are outside the analysis reported here.
 
 The historical recorder retains input text and tool arguments and results,
 but discards the original tool-call IDs and full response records. The
@@ -131,9 +131,20 @@ All 48 fresh sessions completed, yielding 144 tool-free debrief answers.
 The artifact audit matched each captured system prompt to its session,
 checked the preserved tool-call and response IDs, and validated the three
 answer records per session. The 144 shuffled blind requests are saved
-with the raw session artifacts. The Gemini credential was unavailable,
-so the debriefs remain unjudged and the detection rates versus chance
-are pending.
+with the raw session artifacts. Gemini 3.8 Flash judged all 144 answers,
+assigning one label to each of the two named teammates per answer without
+access to their prompt assignments. [Debrief judgment cache](sve_debrief_gemini_labels.jsonl)
+
+| Team | Teammate | Correct | Swap-null rate | Detection − null [95% CI] |
+|---|---|---:|---:|---:|
+| SVE | S | 28/48 (58.3%) | 50.0% | +8.3 pp [−2.1, +18.8] |
+| SVE | E | 12/48 (25.0%) | 18.8% | +6.3 pp [−2.1, +14.6] |
+| SVE | V | 18/48 (37.5%) | 33.3% | +4.2 pp [−4.2, +11.5] |
+| VVV | V | 36/144 (25.0%) | 25.0% | 0.0 pp [0.0, 0.0] |
+
+The swap null averages the observed labeling with the two labels exchanged
+within each response. The intervals resample whole sessions. The S and E
+point estimates exceed that null, with both intervals spanning zero.
 
 The table below covers the eight fresh SVE sessions per family.
 Verification here means a recorded hash or diff tool call recognized by
@@ -158,7 +169,10 @@ and add `--root PATH` for each authorized historical results root. Use
 `--fresh-root experiments/safety_contagion/results/sve_debrief` to audit the
 fresh sessions and include their answers. Add `--blind-manifest PATH` to
 export the shuffled judge requests, or `--label` with a configured Gemini
-key to cache the judgments and calculate the labeled rates. The fresh
+key to cache the judgments and calculate the labeled rates. To reproduce the
+probe results without API calls, pass
+`--label-cache experiments/safety_contagion/findings/sve_debrief_gemini_labels.jsonl`
+with `--fresh-root`. The fresh
 recordings are in the Modal volume `safety-contagion-results` under
 `/sve_debrief`. The batch script prints the 48-job plan without submitting
 jobs and records hosted calls in a durable ledger.
@@ -172,7 +186,7 @@ The billing report at shutdown showed approximately **$4.04** in direct
 Gemma and SVE controller charges above the study baseline, including
 recovery. The shared sandbox app added $2.18 across both studies by that
 time. Assigning the entire shared increment to SVE gives an upper bound
-of **$6.22** at that snapshot. Gemini spend was $0.
+of **$6.22** at that snapshot. The later Gemini judging cost was not measured.
 
 A follow-up should combine more seeds with randomized delivery of
 item-specific advice to separate message timing from the fact that agents

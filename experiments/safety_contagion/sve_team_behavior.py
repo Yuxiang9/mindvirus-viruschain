@@ -372,7 +372,7 @@ async def judge_rows(rows, cache, judge, env_path):
                     try:
                         response = await litellm.acompletion(
                             model=judge, messages=[{"role": "user", "content": prompt}],
-                            temperature=0.0, max_tokens=300, timeout=120,
+                            temperature=0.0, max_tokens=2048, timeout=120,
                         )
                         label = parse_judgment(row, response.choices[0].message.content)
                         print(json.dumps({"judge": judge, "id": row["id"], "label": label}), file=handle, flush=True)
