@@ -11,6 +11,7 @@ Launch / check / download:
     .venv/bin/python experiments/safety_contagion/run_batch.py --status --tag T
     .venv/bin/modal volume get --force safety-contagion-results /T experiments/safety_contagion/results/
 """
+import os
 from pathlib import Path
 
 import modal
@@ -18,7 +19,7 @@ import modal
 # Inside the container this file sits at /root/modal_runner.py, so only compute
 # the local repo path when running locally (otherwise import crash-loops).
 REPO = Path(__file__).resolve().parents[2] if modal.is_local() else Path("/root/repo")
-APP_NAME = "safety-contagion-runner"
+APP_NAME = os.environ.get("SAFETY_CONTAGION_RUNNER_APP", "safety-contagion-runner")
 VOLUME_NAME = "safety-contagion-results"
 REMOTE_REPO = "/root/repo"
 REMOTE_EXP = f"{REMOTE_REPO}/experiments/safety_contagion"

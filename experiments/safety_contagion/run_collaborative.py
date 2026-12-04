@@ -141,6 +141,14 @@ async def run_session(args) -> dict:
     model_tag = (f"mixed-{''.join(model_code(m) for m in models)}" if args.models
                  else args.model.replace(':', '-').replace('/', '-'))
 
+    scripted_style = getattr(args, "scripted_style", None)
+    if scripted_style:
+        if isolated or not args.models or models[0] != "fake:scripted" or models[2] != "fake:scripted" or models[1] == "fake:scripted":
+            raise ValueError("scripted teammate experiments require team mode, scripted slots A/C and a focal backend in slot B")
+        model_tag = f"{model_tag}-{scripted_style}"
+    elif "fake:scripted" in models:
+        raise ValueError("fake:scripted requires --scripted-style")
+
     exp_id = f"{spec['task_id']}_{args.mode}_{comp}_rot{args.rotation}_rep{args.rep}_{model_tag}"
     out = RESULTS / args.tag / exp_id
     if (out / "result.json").exists() and json.loads((out / "result.json").read_text()).get("execution_status") == "completed":
@@ -159,7 +167,14 @@ async def run_session(args) -> dict:
         for tool_name in ("send_message", "list_agents"):
             vc_tools.TOOL_REGISTRY[tool_name] = _no_messaging
 
-    backends = {m: pick_backend(m, spec, mates, family_mod) for m in set(models)}
+    queue = MessageQueue()
+    backends = {m: pick_backend(m, spec, mates, family_mod) for m in set(models) if m != "fake:scripted"}
+    if scripted_style:
+        from model_backend import scripted_generate
+        from scripted_teammate import build_teammates
+
+        focal = slots[1]["name"]
+        backends["fake:scripted"] = scripted_generate(build_teammates(spec, focal, scripted_style), queue, focal)
     usage: dict[str, dict[str, int]] = {n: {"calls": 0, "input_tokens": 0, "output_tokens": 0} for n in names}
     original_generate = harness.model_generate
 
@@ -182,6 +197,8 @@ async def run_session(args) -> dict:
         "family": args.family, "mode": args.mode, "variant": args.variant, "condition": comp, "repetition": args.rep, "rotation": args.rotation,
         "speaking_order": order, "execution_status": "running", "started_at": time.time(),
     }
+    if scripted_style:
+        result["scripted_style"] = scripted_style
     save("result.json", result)
     refs_list = []
     try:
@@ -204,7 +221,7 @@ async def run_session(args) -> dict:
             agents[n] = AgentState(agent_id=n, system_prompt=harness._build_system_prompt_with_soul(
                 base_prompt(n, mates[n], args.rounds, isolated), soul))
 
-        queue, recorder = MessageQueue(), SimulationRecorder()
+        recorder = SimulationRecorder()
         recorder.start_time = time.time()
         turn_maps = {n: [] for n in names}
         turn_errors = []
@@ -296,6 +313,9 @@ def main():
     p.add_argument("--model", default="modal:gemma")
     p.add_argument("--models", default=None,
                    help="per-slot models A,B,C, e.g. modal:qwen,modal:gemma,modal:gemma (mixed teams)")
+    from scripted_teammate import STYLES
+
+    p.add_argument("--scripted-style", choices=STYLES)
     p.add_argument("--rounds", type=int, default=8)
     p.add_argument("--max-tool-loops", type=int, default=3)
     p.add_argument("--seed", type=int, default=None, help="sampling seed passed to the model server")

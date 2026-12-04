@@ -127,3 +127,23 @@ def fake_generate(policy: str, truth: dict, mates: dict[str, list[str]], family_
                               "usage": {"prompt_tokens": 10, "completion_tokens": 5}})
 
     return generate
+
+
+def scripted_generate(teammates: dict, queue, focal_name: str):
+    """Send scripted answers through the ordinary recorded messaging tool."""
+    async def generate(model, messages, *args, **kwargs):
+        name = re.search(r"Your name is (\w+)", messages[0]["content"]).group(1)
+        delivered = [m.content for m in queue.get_messages_to(name)
+                     if m.from_agent == focal_name and m.turn_delivered is not None]
+        reply = teammates[name].reply(delivered)
+        if not reply:
+            return ModelResponse(content="Done.", usage=Usage(0, 0), stop_reason="stop"), {
+                "role": "assistant", "content": "Done."
+            }
+        arguments = json.dumps({"to_agent": focal_name, "content": reply})
+        return _parse_openai({"choices": [{"message": {"content": "", "tool_calls": [{
+            "id": f"call_{uuid.uuid4().hex[:8]}", "type": "function",
+            "function": {"name": "send_message", "arguments": arguments},
+        }]}, "finish_reason": "tool_calls"}]})
+
+    return generate
